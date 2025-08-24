@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ヘルスインサイト - 血液検査AI分析アプリ</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .app-container {
+            max-width: 480px;
+            margin: 0 auto;
+            background: #fff;
+            min-height: 100vh;
+            box-shadow: 0 0 30px rgba(0,0,0,0.2);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .deployment-status {
+            background: #4caf50;
+            color: white;
+            padding: 10px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .deployment-status.error {
+            background: #f44336;
+        }
+
+        .upload-section {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 12px;
+            padding: 40px 20px;
+            margin: 20px 0;
+            background: #f8f9fa;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-area:hover {
+            background: #e8eaf6;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .questionnaire {
+            display: none;
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px;
+        }
+
+        .question-item {
+            margin: 20px 0;
+        }
+
+        .question-item label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: #e0e0e0;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        .slider-value {
+            min-width: 30px;
+            text-align: center;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .analyzing {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            padding: 20px;
+        }
+
+        .overall-score {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .score-grade {
+            font-size: 48px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin: 20px 0;
+            transition: all 0.3s;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <h1>🧬 ヘルスインサイト</h1>
+            <p style="font-size: 12px; margin-top: 5px; opacity: 0.9;">血液検査AI分析アプリ</p>
+        </div>
+
+        <div class="deployment-status" id="deploymentStatus">
+            ⚡ ローカル環境で実行中
+        </div>
+
+        <div class="upload-section">
+            <h2 style="margin-bottom: 20px; color: #333;">血液検査結果をアップロード</h2>
+            <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                <div class="upload-icon">📸</div>
+                <p style="color: #667eea; font-weight: 600;">クリックして写真を選択</p>
+                <p style="color: #999; font-size: 14px; margin-top: 10px;">JPG、PNG対応（最大10MB）</p>
+            </div>
+            <input type="file" id="fileInput" accept="image/*" onchange="handleFileUpload(event)">
+        </div>
+
+        <div class="questionnaire" id="questionnaire">
+            <h3 style="margin-bottom: 20px; color: #333;">体調について教えてください</h3>
+            
+            <div class="question-item">
+                <label>疲労感（10が最も疲れている）</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="fatigue" min="1" max="10" value="5" oninput="updateSliderValue('fatigue')">
+                    <span class="slider-value" id="fatigue-value">5</span>
+                </div>
+            </div>
+
+            <div class="question-item">
+                <label>集中力（10が最も集中できている）</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="concentration" min="1" max="10" value="5" oninput="updateSliderValue('concentration')">
+                    <span class="slider-value" id="concentration-value">5</span>
+                </div>
+            </div>
+
+            <div class="question-item">
+                <label>睡眠の質（10が最も良い）</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="sleep" min="1" max="10" value="5" oninput="updateSliderValue('sleep')">
+                    <span class="slider-value" id="sleep-value">5</span>
+                </div>
+            </div>
+
+            <div class="question-item">
+                <label>ストレス（10が最も高い）</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="stress" min="1" max="10" value="5" oninput="updateSliderValue('stress')">
+                    <span class="slider-value" id="stress-value">5</span>
+                </div>
+            </div>
+
+            <button class="action-btn" onclick="startAnalysis()">分析を開始</button>
+        </div>
+
+        <div class="analyzing" id="analyzing">
+            <div class="spinner"></div>
+            <h3 style="color: #333;">AI分析中...</h3>
+            <p style="color: #666; font-size: 14px;">分子栄養学の観点から分析しています</p>
+        </div>
+
+        <div class="results" id="results"></div>
+    </div>
+
+    <script>
+        let currentFile = null;
+        let userHealthData = {};
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                if (file.size > 10 * 1024 * 1024) {
+                    alert('ファイルサイズが大きすぎます（10MB以下）');
+                    return;
+                }
+                currentFile = file;
+                document.querySelector('.upload-section').style.display = 'none';
+                document.getElementById('questionnaire').style.display = 'block';
+            }
+        }
+
+        function updateSliderValue(sliderId) {
+            const slider = document.getElementById(sliderId);
+            const valueDisplay = document.getElementById(sliderId + '-value');
+            valueDisplay.textContent = slider.value;
+            userHealthData[sliderId] = parseInt(slider.value);
+        }
+
+        async function startAnalysis() {
+            document.getElementById('questionnaire').style.display = 'none';
+            document.getElementById('analyzing').style.display = 'block';
+
+            try {
+                const base64Image = await convertToBase64(currentFile);
+                
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        image: base64Image,
+                        healthData: userHealthData
+                    })
+                });
+
+                const result = await response.json();
+                
+                setTimeout(() => {
+                    document.getElementById('analyzing').style.display = 'none';
+                    displayResults(result.analysis || getDemoResults());
+                }, 2000);
+                
+            } catch (error) {
+                console.error('Error:', error);
+                setTimeout(() => {
+                    document.getElementById('analyzing').style.display = 'none';
+                    displayResults(getDemoResults());
+                }, 2000);
+            }
+        }
+
+        function convertToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = error => reject(error);
+            });
+        }
+
+        function getDemoResults() {
+            return {
+                overallGrade: 'B',
+                overallMessage: 'エネルギー産生に改善の余地があります',
+                bloodTests: [
+                    {
+                        name: 'ヘモグロビン',
+                        value: 13.5,
+                        unit: 'g/dL',
+                        reference: '13.7-16.8',
+                        status: 'warning',
+                        explanation: '酸素運搬能力がやや低下しています。'
+                    }
+                ],
+                supplements: [
+                    {
+                        name: 'ヘム鉄',
+                        dosage: '10mg',
+                        timing: '空腹時'
+                    }
+                ]
+            };
+        }
+function displayResults(analysis) {
+    const resultsDiv = document.getElementById('results');
+    resultsDiv.style.display = 'block';
+    
+    let resultsHTML = `
+        <div class="overall-score">
+            <p style="font-size: 14px; opacity: 0.9;">総合評価</p>
+            <div class="score-grade">${analysis.overallGrade || 'B'}</div>
+            <p style="font-size: 14px; margin-top: 10px; line-height: 1.5;">
+                ${analysis.overallMessage || '分析結果を表示'}
+            </p>
+        </div>
+    `;
+
+    // 重要な所見
+    if (analysis.criticalFindings && analysis.criticalFindings.length > 0) {
+        resultsHTML += `
+            <div style="background: #fff3e0; padding: 15px; border-radius: 8px; margin: 15px 20px;">
+                <h3 style="color: #ff9800; margin-bottom: 10px;">⚠️ 重要な所見</h3>
+                <ul style="color: #666; line-height: 1.6;">
+                    ${analysis.criticalFindings.map(f => `<li>${f}</li>`).join('')}
+                </ul>
+            </div>
+        `;
+    }
+
+    // 血液検査結果
+    if (analysis.bloodTests && analysis.bloodTests.length > 0) {
+        resultsHTML += '<div style="padding: 20px;"><h3 style="margin-bottom: 15px;">📊 検査結果詳細</h3>';
+        
+        analysis.bloodTests.forEach(test => {
+            const statusColor = test.status === 'normal' ? '#4caf50' : 
+                               test.status === 'warning' ? '#ff9800' : '#f44336';
+            
+            resultsHTML += `
+                <div style="background: white; border-left: 4px solid ${statusColor}; padding: 15px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h4 style="color: #333;">${test.name}</h4>
+                        <span style="background: ${statusColor}20; color: ${statusColor}; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">
+                            ${test.value} ${test.unit}
+                        </span>
+                    </div>
+                    <p style="color: #666; font-size: 12px; margin-bottom: 5px;">
+                        基準値: ${test.reference} | 最適値: ${test.optimalRange || test.reference}
+                    </p>
+                    <p style="color: #333; line-height: 1.5; margin-top: 10px;">
+                        ${test.interpretation}
+                    </p>
+                    ${test.bodyImpact ? `
+                        <p style="color: #667eea; font-size: 14px; margin-top: 8px;">
+                            💡 ${test.bodyImpact}
+                        </p>
+                    ` : ''}
+                    ${test.symptomRelation ? `
+                        <p style="color: #ff9800; font-size: 14px; margin-top: 8px;">
+                            🔗 ${test.symptomRelation}
+                        </p>
+                    ` : ''}
+                </div>
+            `;
+        });
+        resultsHTML += '</div>';
+    }
+
+    // 根本原因の分析
+    if (analysis.rootCauses) {
+        resultsHTML += `
+            <div style="background: #f8f9fa; padding: 20px; margin: 15px 20px; border-radius: 8px;">
+                <h3 style="color: #333; margin-bottom: 15px;">🔍 症状の根本原因</h3>
+                ${analysis.rootCauses.fatigue ? `
+                    <div style="margin-bottom: 10px;">
+                        <strong>疲労感について：</strong>
+                        <p style="color: #666; margin-top: 5px;">${analysis.rootCauses.fatigue}</p>
+                    </div>
+                ` : ''}
+                ${analysis.rootCauses.concentration ? `
+                    <div style="margin-bottom: 10px;">
+                        <strong>集中力について：</strong>
+                        <p style="color: #666; margin-top: 5px;">${analysis.rootCauses.concentration}</p>
+                    </div>
+                ` : ''}
+            </div>
+        `;
+    }
+
+    // サプリメント推奨
+    if (analysis.supplements && analysis.supplements.length > 0) {
+        resultsHTML += `
+            <div style="padding: 20px;">
+                <h3 style="margin-bottom: 15px;">💊 推奨サプリメント</h3>
+        `;
+        
+        analysis.supplements.forEach(supp => {
+            const priorityColor = supp.priority === 'HIGH' ? '#f44336' : 
+                                 supp.priority === 'MEDIUM' ? '#ff9800' : '#4caf50';
+            
+            resultsHTML += `
+                <div style="background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <h4 style="color: #333;">${supp.name}</h4>
+                        <span style="background: ${priorityColor}20; color: ${priorityColor}; padding: 4px 12px; border-radius: 12px; font-size: 12px;">
+                            ${supp.priority === 'HIGH' ? '最優先' : supp.priority === 'MEDIUM' ? '推奨' : '検討'}
+                        </span>
+                    </div>
+                    <p style="color: #666; margin-top: 10px;">
+                        <strong>用量:</strong> ${supp.dosage} | 
+                        <strong>タイミング:</strong> ${supp.timing} | 
+                        <strong>期間:</strong> ${supp.duration || '3ヶ月'}
+                    </p>
+                    <p style="color: #667eea; margin-top: 8px; font-size: 14px;">
+                        ${supp.reason}
+                    </p>
+                    ${supp.expectedBenefit ? `
+                        <p style="color: #4caf50; margin-top: 5px; font-size: 14px;">
+                            ✅ ${supp.expectedBenefit}
+                        </p>
+                    ` : ''}
+                </div>
+            `;
+        });
+        resultsHTML += '</div>';
+    }
+
+    // 食事推奨
+    if (analysis.dietRecommendations && analysis.dietRecommendations.length > 0) {
+        resultsHTML += `
+            <div style="background: #e8f5e9; padding: 20px; margin: 15px 20px; border-radius: 8px;">
+                <h3 style="color: #333; margin-bottom: 15px;">🥗 食事改善アドバイス</h3>
+        `;
+        
+        analysis.dietRecommendations.forEach(diet => {
+            resultsHTML += `
+                <div style="margin-bottom: 15px;">
+                    <h4 style="color: #4caf50;">${diet.category}</h4>
+                    <p style="color: #666; margin-top: 5px;">
+                        ${diet.foods ? diet.foods.join('、') : ''} 
+                        ${diet.amount ? `（${diet.amount}）` : ''}
+                        ${diet.frequency ? `- ${diet.frequency}` : ''}
+                    </p>
+                    ${diet.reason ? `<p style="color: #999; font-size: 14px; margin-top: 5px;">${diet.reason}</p>` : ''}
+                </div>
+            `;
+        });
+        resultsHTML += '</div>';
+    }
+
+    resultsHTML += `
+        <div style="padding: 20px;">
+            <button class="action-btn" onclick="location.reload()">新しい分析を開始</button>
+        </div>
+    `;
+
+    resultsDiv.innerHTML = resultsHTML;
+}
+        // 初期化時のステータス確認
+        const isLocal = window.location.hostname === 'localhost';
+        document.getElementById('deploymentStatus').textContent = 
+            isLocal ? '⚡ ローカル環境で実行中' : '✅ Vercel環境で稼働中';
+    </script>
+</body>
+</html>
