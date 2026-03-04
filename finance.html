@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>家計インサイト - 収支管理アプリ</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: #333;
+    }
+
+    .app-container {
+      max-width: 480px;
+      margin: 0 auto;
+      background: #fff;
+      min-height: 100vh;
+      box-shadow: 0 0 30px rgba(0,0,0,0.2);
+      position: relative;
+      overflow-x: hidden;
+      padding-bottom: 70px;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    .header h1 { font-size: 22px; font-weight: 700; }
+    .header p { font-size: 12px; margin-top: 4px; opacity: 0.85; }
+
+    /* ── Month Selector ── */
+    .month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 10px 20px;
+      background: #f8f9fa;
+      border-bottom: 1px solid #e9ecef;
+    }
+    .month-bar button {
+      background: none; border: none; cursor: pointer;
+      font-size: 20px; color: #667eea; line-height: 1;
+    }
+    .month-bar span { font-weight: 600; font-size: 15px; color: #333; min-width: 100px; text-align: center; }
+
+    /* ── Tab Nav ── */
+    .tab-nav {
+      position: fixed;
+      bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px;
+      display: flex;
+      background: #fff;
+      border-top: 1px solid #e9ecef;
+      z-index: 100;
+    }
+    .tab-btn {
+      flex: 1;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center;
+      padding: 8px 4px;
+      border: none; background: none; cursor: pointer;
+      font-size: 10px; color: #999;
+      transition: color 0.2s;
+    }
+    .tab-btn.active { color: #667eea; }
+    .tab-btn .tab-icon { font-size: 22px; margin-bottom: 2px; }
+
+    /* ── Tab Panels ── */
+    .tab-panel { display: none; padding: 16px; }
+    .tab-panel.active { display: block; }
+
+    /* ── Summary Cards ── */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .summary-card {
+      border-radius: 12px;
+      padding: 14px 12px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    }
+    .summary-card .label { font-size: 11px; color: #888; margin-bottom: 6px; }
+    .summary-card .value { font-size: 20px; font-weight: 700; }
+    .summary-card .sub { font-size: 10px; margin-top: 2px; }
+
+    .card-income { background: #e8f5e9; }
+    .card-income .value { color: #2e7d32; }
+    .card-expense { background: #fce4ec; }
+    .card-expense .value { color: #c62828; }
+    .card-balance { background: #e3f2fd; }
+    .card-balance .value { color: #1565c0; }
+    .card-savings-good { background: #e8f5e9; }
+    .card-savings-good .value { color: #2e7d32; }
+    .card-savings-caution { background: #fff8e1; }
+    .card-savings-caution .value { color: #f57f17; }
+    .card-savings-bad { background: #fce4ec; }
+    .card-savings-bad .value { color: #c62828; }
+
+    /* ── Chart Cards ── */
+    .chart-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    }
+    .chart-card h3 { font-size: 13px; color: #555; margin-bottom: 12px; font-weight: 600; }
+    .chart-wrap { position: relative; height: 200px; }
+    .chart-wrap-sm { position: relative; height: 180px; }
+
+    /* ── Insight Banner ── */
+    .insight-banner {
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .insight-banner.good { background: #e8f5e9; border-left: 4px solid #4caf50; color: #2e7d32; }
+    .insight-banner.caution { background: #fff8e1; border-left: 4px solid #ffca28; color: #856404; }
+    .insight-banner.danger { background: #fce4ec; border-left: 4px solid #e53935; color: #b71c1c; }
+    .insight-banner strong { display: block; margin-bottom: 4px; font-size: 14px; }
+
+    /* ── Transaction List ── */
+    .filter-bar {
+      display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .filter-bar select {
+      flex: 1; min-width: 100px;
+      border: 1px solid #dee2e6; border-radius: 8px;
+      padding: 8px 10px; font-size: 13px;
+      background: #fff; color: #333;
+    }
+    .tx-list { display: flex; flex-direction: column; gap: 8px; }
+    .tx-item {
+      display: flex; align-items: center; gap: 10px;
+      background: #f8f9fa; border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .tx-cat-icon {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .tx-meta { flex: 1; min-width: 0; }
+    .tx-desc { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tx-date { font-size: 11px; color: #888; margin-top: 2px; }
+    .tx-right { text-align: right; flex-shrink: 0; }
+    .tx-amount { font-size: 14px; font-weight: 700; }
+    .tx-amount.income { color: #2e7d32; }
+    .tx-amount.expense { color: #c62828; }
+    .tx-cat-badge {
+      font-size: 10px; padding: 2px 6px; border-radius: 10px;
+      background: #e9ecef; color: #555;
+      cursor: pointer; margin-top: 3px; display: inline-block;
+    }
+    .tx-cat-badge:hover { background: #dee2e6; }
+    .empty-state {
+      text-align: center; padding: 40px 20px; color: #aaa;
+    }
+    .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; line-height: 1.6; }
+
+    /* ── Input Tab ── */
+    .section-title {
+      font-size: 14px; font-weight: 700; color: #333;
+      margin: 16px 0 10px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .upload-area {
+      border: 2px dashed #667eea; border-radius: 12px;
+      padding: 30px 20px; text-align: center;
+      background: #f8f9fa; cursor: pointer; transition: all 0.25s;
+      margin-bottom: 16px;
+    }
+    .upload-area:hover { background: #e8eaf6; transform: scale(1.01); }
+    .upload-area .upload-icon { font-size: 36px; color: #667eea; margin-bottom: 8px; }
+    .upload-area p { font-size: 13px; color: #667eea; font-weight: 600; }
+    .upload-area small { font-size: 11px; color: #999; margin-top: 4px; display: block; }
+    #csvInput { display: none; }
+
+    .csv-preview {
+      background: #f8f9fa; border-radius: 10px;
+      padding: 12px; margin-bottom: 14px; display: none;
+    }
+    .csv-preview h4 { font-size: 13px; color: #555; margin-bottom: 8px; }
+    .preview-row {
+      display: flex; justify-content: space-between;
+      font-size: 12px; padding: 4px 0;
+      border-bottom: 1px solid #e9ecef;
+    }
+    .preview-row:last-child { border-bottom: none; }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { font-size: 12px; font-weight: 600; color: #555; margin-bottom: 4px; display: block; }
+    .form-group input, .form-group select {
+      width: 100%; border: 1px solid #dee2e6; border-radius: 8px;
+      padding: 10px 12px; font-size: 14px; color: #333;
+      background: #fff; transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus {
+      outline: none; border-color: #667eea;
+    }
+    .form-row { display: flex; gap: 10px; }
+    .form-row .form-group { flex: 1; }
+
+    .type-toggle {
+      display: flex; border-radius: 8px; overflow: hidden;
+      border: 1px solid #dee2e6; margin-bottom: 12px;
+    }
+    .type-btn {
+      flex: 1; padding: 10px; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 600; transition: all 0.2s;
+      background: #f8f9fa; color: #888;
+    }
+    .type-btn.active.expense { background: #fce4ec; color: #c62828; }
+    .type-btn.active.income { background: #e8f5e9; color: #2e7d32; }
+
+    .action-btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white; border: none;
+      padding: 14px 30px; border-radius: 25px;
+      font-size: 15px; font-weight: 600;
+      cursor: pointer; width: 100%;
+      margin-top: 8px; transition: all 0.25s;
+    }
+    .action-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(102,126,234,0.4); }
+    .action-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .action-btn.secondary {
+      background: #fff; color: #667eea;
+      border: 2px solid #667eea; margin-top: 8px;
+    }
+
+    /* ── Category Modal ── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.5); z-index: 200;
+      align-items: flex-end; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-sheet {
+      background: #fff; border-radius: 20px 20px 0 0;
+      padding: 20px; width: 100%; max-width: 480px;
+      max-height: 70vh; overflow-y: auto;
+    }
+    .modal-sheet h3 { font-size: 15px; font-weight: 700; margin-bottom: 14px; color: #333; }
+    .cat-option {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px; border-radius: 10px; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .cat-option:hover { background: #f8f9fa; }
+    .cat-option.selected { background: #e8eaf6; }
+    .cat-option-icon { font-size: 24px; width: 36px; text-align: center; }
+    .cat-option-label { font-size: 14px; font-weight: 600; color: #333; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+      background: #333; color: #fff; padding: 10px 20px;
+      border-radius: 20px; font-size: 13px; z-index: 300;
+      opacity: 0; transition: opacity 0.3s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 2px; }
+  </style>
+</head>
+<body>
+<div class="app-container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>💰 家計インサイト</h1>
+    <p>収支管理・自動カテゴリ分析アプリ</p>
+  </div>
+
+  <!-- Month Selector -->
+  <div class="month-bar">
+    <button onclick="changeMonth(-1)">&#8249;</button>
+    <span id="monthLabel"></span>
+    <button onclick="changeMonth(1)">&#8250;</button>
+  </div>
+
+  <!-- Dashboard Tab -->
+  <div class="tab-panel active" id="tab-dashboard">
+    <div class="summary-grid" id="summaryGrid"></div>
+    <div id="insightBanner"></div>
+    <div class="chart-card">
+      <h3>📅 月次収支（直近6ヶ月）</h3>
+      <div class="chart-wrap"><canvas id="chartMonthly"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>🗂 カテゴリ別支出</h3>
+      <div class="chart-wrap-sm"><canvas id="chartCategory"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>📈 日次支出推移</h3>
+      <div class="chart-wrap"><canvas id="chartDaily"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Transactions Tab -->
+  <div class="tab-panel" id="tab-transactions">
+    <div class="filter-bar">
+      <select id="filterCategory" onchange="renderTransactions()">
+        <option value="">すべてのカテゴリ</option>
+      </select>
+      <select id="filterType" onchange="renderTransactions()">
+        <option value="">収入・支出すべて</option>
+        <option value="income">収入のみ</option>
+        <option value="expense">支出のみ</option>
+      </select>
+    </div>
+    <div class="tx-list" id="txList"></div>
+  </div>
+
+  <!-- Input Tab -->
+  <div class="tab-panel" id="tab-input">
+    <div class="section-title">📂 CSVファイルをインポート</div>
+    <div class="upload-area" onclick="document.getElementById('csvInput').click()">
+      <div class="upload-icon">📄</div>
+      <p>クリックしてCSVを選択</p>
+      <small>楽天カード・Suica・Edy・銀行明細など対応<br>Shift_JIS / UTF-8 自動判定</small>
+    </div>
+    <input type="file" id="csvInput" accept=".csv" onchange="handleCSV(event)">
+
+    <div class="csv-preview" id="csvPreview">
+      <h4 id="csvPreviewTitle"></h4>
+      <div id="csvPreviewRows"></div>
+      <button class="action-btn" onclick="importCSV()" style="margin-top:12px">インポートする</button>
+      <button class="action-btn secondary" onclick="cancelCSV()">キャンセル</button>
+    </div>
+
+    <div class="section-title">✏️ 手動入力</div>
+    <div class="type-toggle">
+      <button class="type-btn active expense" id="typeExpenseBtn" onclick="setType('expense')">支出</button>
+      <button class="type-btn income" id="typeIncomeBtn" onclick="setType('income')">収入</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>日付</label>
+        <input type="date" id="inputDate">
+      </div>
+      <div class="form-group">
+        <label>金額（円）</label>
+        <input type="number" id="inputAmount" placeholder="例: 1500" min="0">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>内容・店名</label>
+      <input type="text" id="inputDesc" placeholder="例: マクドナルド、給料">
+    </div>
+    <div class="form-group" id="categoryFormGroup">
+      <label>カテゴリ</label>
+      <select id="inputCategory"></select>
+    </div>
+    <button class="action-btn" onclick="addManual()">追加する</button>
+
+    <div class="section-title" style="margin-top:24px">⚙️ 設定</div>
+    <div class="form-group">
+      <label>月収目安（円）</label>
+      <input type="number" id="settingIncome" placeholder="例: 300000" onchange="saveSettings()">
+    </div>
+    <div class="form-group">
+      <label>月の支出上限（円・任意）</label>
+      <input type="number" id="settingExpense" placeholder="例: 200000" onchange="saveSettings()">
+    </div>
+    <button class="action-btn secondary" onclick="clearAllData()" style="color:#c62828;border-color:#c62828;margin-top:8px">
+      🗑 すべてのデータを削除
+    </button>
+  </div>
+
+  <!-- Bottom Tab Nav -->
+  <nav class="tab-nav">
+    <button class="tab-btn active" id="navDashboard" onclick="switchTab('dashboard')">
+      <span class="tab-icon">📊</span>ダッシュボード
+    </button>
+    <button class="tab-btn" id="navTransactions" onclick="switchTab('transactions')">
+      <span class="tab-icon">📋</span>取引履歴
+    </button>
+    <button class="tab-btn" id="navInput" onclick="switchTab('input')">
+      <span class="tab-icon">➕</span>データ入力
+    </button>
+  </nav>
+</div>
+
+<!-- Category Modal -->
+<div class="modal-overlay" id="catModal">
+  <div class="modal-sheet">
+    <h3>カテゴリを変更</h3>
+    <div id="catModalOptions"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  CONSTANTS
+// ══════════════════════════════════════════
+const STORAGE_KEY = 'financeApp_v1';
+
+const CATEGORIES = {
+  food:          { label: '食費',     icon: '🍽', color: '#ff7043' },
+  transport:     { label: '交通費',   icon: '🚃', color: '#42a5f5' },
+  entertainment: { label: '娯楽',     icon: '🎮', color: '#ab47bc' },
+  medical:       { label: '医療',     icon: '🏥', color: '#ef5350' },
+  daily:         { label: '日用品',   icon: '🛒', color: '#26a69a' },
+  utilities:     { label: '光熱費',   icon: '💡', color: '#ffa726' },
+  communication: { label: '通信費',   icon: '📱', color: '#78909c' },
+  other:         { label: 'その他',   icon: '📦', color: '#bdbdbd' },
+};
+
+const CATEGORY_RULES = [
+  { patterns: ['スーパー','マルエツ','イオン','ライフ','西友','業務スーパー','OK','ベルク',
+               'セブンイレブン','ファミリーマート','ローソン','ミニストップ','デイリーヤマザキ',
+               '7-ELEVEN','7-eleven','FamilyMart','Lawson',
+               '吉野家','すき家','松屋','マクドナルド','McDonald','バーガーキング','KFC',
+               'スターバックス','Starbucks','ドトール','コメダ','タリーズ',
+               '丸亀','サイゼリヤ','デニーズ','ガスト','ジョナサン','ドミノ','Pizza',
+               'ラーメン','寿司','焼肉','居酒屋','レストラン','飲食','食料','食品',
+               'ウーバーイーツ','UberEats','出前館','Uber Eats'], category: 'food' },
+
+  { patterns: ['Suica','PASMO','パスモ','スイカ','JR','東京メトロ','メトロ','都営','京急',
+               '東急','小田急','京王','西武','東武','阪急','阪神','近鉄','名鉄',
+               '電車','バス','タクシー','Taxi','DiDi','Uber','ウーバー',
+               'ガソリン','ENEOS','エネオス','出光','コスモ','シェル','BP',
+               '高速','ETC','首都高','NEXCO','駐車','パーキング','駐輪',
+               'JAL','ANA','スカイマーク','ジェットスター','ピーチ','飛行機','新幹線'], category: 'transport' },
+
+  { patterns: ['Netflix','ネットフリックス','Amazon Prime','Hulu','Disney+','dアニメ','Abema',
+               'Spotify','Apple Music','YouTube Premium','LINE MUSIC',
+               'Steam','Nintendo','任天堂','PlayStation','Xbox','ゲーム','アプリ',
+               '映画','シネマ','TOHOシネマ','イオンシネマ','ユナイテッドシネマ',
+               'カラオケ','まねきねこ','ビッグエコー','ボウリング','ゴルフ',
+               '本','書店','紀伊國屋','丸善','TSUTAYA','Kindle','漫画','コミック',
+               'テーマパーク','ディズニー','ユニバ','遊園地','水族館','動物園'], category: 'entertainment' },
+
+  { patterns: ['病院','クリニック','内科','外科','歯科','眼科','皮膚科','産婦人科','耳鼻科',
+               '薬局','調剤','ドラッグ','マツモトキヨシ','マツキヨ','ツルハ','ウェルシア',
+               'サンドラッグ','カワチ','コスモス','スギ薬局','クリエイト',
+               '医療','健康診断','人間ドック','接骨院','整骨院','マッサージ'], category: 'medical' },
+
+  { patterns: ['ドン・キホーテ','ドンキ','ホームセンター','カインズ','コーナン','コメリ','ナフコ',
+               'ニトリ','IKEA','イケア','無印良品','MUJI',
+               'ユニクロ','UNIQLO','GU','H&M','ZARA','しまむら','アベイル',
+               '100円','ダイソー','セリア','キャンドゥ','3COINS','Can★Do',
+               '洗剤','シャンプー','日用品','雑貨','生活用品'], category: 'daily' },
+
+  { patterns: ['電力','東京電力','関西電力','中部電力','九州電力','東北電力','北陸電力',
+               'ガス','東京ガス','大阪ガス','東邦ガス','北海道ガス','都市ガス',
+               '水道','電気代','ガス代','水道代','光熱'], category: 'utilities' },
+
+  { patterns: ['NTT','ドコモ','docomo','au','KDDI','ソフトバンク','SoftBank',
+               '楽天モバイル','IIJmio','mineo','UQモバイル','ワイモバイル','LINEMO',
+               'インターネット','プロバイダ','Wi-Fi','光回線','フレッツ',
+               '通信費','携帯','スマホ','SIM'], category: 'communication' },
+];
+
+// CSV format definitions
+const CSV_FORMATS = [
+  {
+    name: '楽天カード',
+    detect: h => h.some(x => x.includes('利用店名・商品名')),
+    dateCol: '利用日', amountCol: '利用金額', descCol: '利用店名・商品名', type: 'expense',
+    transform: amount => Math.abs(parseInt((amount || '0').replace(/[,，]/g, '')) || 0),
+  },
+  {
+    name: 'Suica/PASMO',
+    detect: h => h.some(x => x.includes('残額')) && h.some(x => x.includes('チャージ')),
+    dateCol: '年月日', amountCol: '出金', descCol: '店名', type: 'expense',
+    transform: amount => Math.abs(parseInt((amount || '0').replace(/[,，]/g, '')) || 0),
+  },
+  {
+    name: '楽天Edy',
+    detect: h => h.some(x => x.includes('Edy')) || h.some(x => x.includes('利用サービス名')),
+    dateCol: '利用日時', amountCol: '利用金額', descCol: '利用サービス名', type: 'expense',
+    transform: amount => Math.abs(parseInt((amount || '0').replace(/[,，]/g, '')) || 0),
+  },
+  {
+    name: '銀行明細（汎用）',
+    detect: h => h.some(x => x.includes('出金金額') || x.includes('お引き出し金額')),
+    dateCol: '取引日', amountColExpense: '出金金額', amountColIncome: '入金金額',
+    descCol: '摘要', type: 'auto',
+    transform: amount => Math.abs(parseInt((amount || '0').replace(/[,，]/g, '')) || 0),
+  },
+  {
+    name: '汎用CSV',
+    detect: () => true,
+    dateCol: null, amountCol: null, descCol: null, type: 'expense',
+    transform: amount => Math.abs(parseInt((amount || '0').replace(/[,，]/g, '')) || 0),
+  },
+];
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let state = { transactions: [], settings: { monthlyIncomeBudget: 0, monthlyExpenseBudget: 0 } };
+let currentMonth = '';   // "2026-03"
+let pendingCSV = [];     // parsed rows before import
+let editingTxId = null;  // for category modal
+let charts = {};
+
+// ══════════════════════════════════════════
+//  STORAGE
+// ══════════════════════════════════════════
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state = JSON.parse(raw);
+  } catch(e) {}
+}
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// ══════════════════════════════════════════
+//  CSV PARSER
+// ══════════════════════════════════════════
+function parseCSVRow(line) {
+  const result = [];
+  let field = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQ && line[i+1] === '"') { field += '"'; i++; }
+      else inQ = !inQ;
+    } else if ((ch === ',' || ch === '、') && !inQ) {
+      result.push(field.trim()); field = '';
+    } else { field += ch; }
+  }
+  result.push(field.trim());
+  return result;
+}
+
+function decodeBuffer(buf) {
+  try {
+    const s = new TextDecoder('shift_jis').decode(buf);
+    if (/[ぁ-んァ-ン一-龯]/.test(s)) return s;
+  } catch(e) {}
+  return new TextDecoder('utf-8').decode(buf);
+}
+
+function parseCSVBuffer(buf) {
+  const text = decodeBuffer(buf);
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 2) return null;
+
+  // Find header row (first line with >= 2 fields)
+  let headerIdx = 0;
+  let headers = [];
+  for (let i = 0; i < Math.min(5, lines.length); i++) {
+    const row = parseCSVRow(lines[i]);
+    if (row.length >= 2) { headers = row; headerIdx = i; break; }
+  }
+
+  // Detect format
+  const fmt = CSV_FORMATS.find(f => f.detect(headers)) || CSV_FORMATS[CSV_FORMATS.length - 1];
+
+  // For generic format, guess columns
+  let dateIdx, amountIdx, descIdx, amountIncomeIdx = -1;
+  if (fmt.dateCol === null) {
+    // Guess: date-like value in first 3 cols, largest number = amount, longest string = desc
+    const sample = parseCSVRow(lines[headerIdx + 1] || '');
+    dateIdx = sample.findIndex(v => /\d{4}[-\/年]\d{1,2}/.test(v));
+    if (dateIdx < 0) dateIdx = 0;
+    amountIdx = sample.findIndex((v,i) => i !== dateIdx && /^[\d,，]+$/.test(v.replace(/[¥￥]/g,'')));
+    if (amountIdx < 0) amountIdx = 1;
+    descIdx = sample.findIndex((v,i) => i !== dateIdx && i !== amountIdx && v.length > 0);
+    if (descIdx < 0) descIdx = 2;
+  } else {
+    dateIdx = headers.indexOf(fmt.dateCol);
+    amountIdx = fmt.amountCol ? headers.indexOf(fmt.amountCol) : -1;
+    if (fmt.amountColExpense) amountIdx = headers.indexOf(fmt.amountColExpense);
+    if (fmt.amountColIncome) amountIncomeIdx = headers.indexOf(fmt.amountColIncome);
+    descIdx = headers.indexOf(fmt.descCol);
+    if (dateIdx < 0) dateIdx = 0;
+    if (amountIdx < 0) amountIdx = 1;
+    if (descIdx < 0) descIdx = 2;
+  }
+
+  const rows = [];
+  for (let i = headerIdx + 1; i < lines.length; i++) {
+    const cols = parseCSVRow(lines[i]);
+    if (!cols || cols.length < 2) continue;
+
+    const rawDate = (cols[dateIdx] || '').replace(/[年月]/g, '-').replace(/日/g, '').trim();
+    const dateMatch = rawDate.match(/(\d{4})[-\/\.](\d{1,2})[-\/\.](\d{1,2})/);
+    if (!dateMatch) continue;
+    const date = `${dateMatch[1]}-${String(dateMatch[2]).padStart(2,'0')}-${String(dateMatch[3]).padStart(2,'0')}`;
+
+    const desc = (cols[descIdx] || '').trim() || '不明';
+    let type = fmt.type === 'auto' ? null : fmt.type;
+    let amount = 0;
+
+    if (fmt.type === 'auto') {
+      const expAmt = fmt.transform(cols[amountIdx]);
+      const incAmt = amountIncomeIdx >= 0 ? fmt.transform(cols[amountIncomeIdx]) : 0;
+      if (expAmt > 0) { amount = expAmt; type = 'expense'; }
+      else if (incAmt > 0) { amount = incAmt; type = 'income'; }
+      else continue;
+    } else {
+      amount = fmt.transform(cols[amountIdx]);
+      if (!amount) continue;
+    }
+
+    const importId = btoa(encodeURIComponent(`${date}|${amount}|${desc}`))
+      .replace(/[^a-zA-Z0-9]/g, '').substring(0, 24);
+
+    rows.push({ date, amount, type: type || 'expense', description: desc,
+                rawDescription: desc, importId, source: 'csv', fmt: fmt.name });
+  }
+  return { rows, formatName: fmt.name };
+}
+
+// ══════════════════════════════════════════
+//  CATEGORIZATION
+// ══════════════════════════════════════════
+function categorize(description) {
+  const upper = description.toUpperCase();
+  for (const rule of CATEGORY_RULES) {
+    for (const p of rule.patterns) {
+      if (upper.includes(p.toUpperCase())) return rule.category;
+    }
+  }
+  return 'other';
+}
+
+// ══════════════════════════════════════════
+//  ANALYTICS
+// ══════════════════════════════════════════
+function monthlySummary(ym) {
+  const txs = state.transactions.filter(t => t.date.startsWith(ym));
+  const income  = txs.filter(t => t.type === 'income').reduce((s,t) => s + t.amount, 0);
+  const expense = txs.filter(t => t.type === 'expense').reduce((s,t) => s + t.amount, 0);
+  const balance = income - expense;
+  const savingsRate = income > 0 ? ((balance / income) * 100) : null;
+  return { income, expense, balance, savingsRate };
+}
+
+function categoryBreakdown(ym) {
+  return state.transactions
+    .filter(t => t.date.startsWith(ym) && t.type === 'expense')
+    .reduce((acc, t) => { acc[t.category] = (acc[t.category] || 0) + t.amount; return acc; }, {});
+}
+
+function dailySpend(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  const days = new Date(y, m, 0).getDate();
+  const daily = Array(days).fill(0);
+  state.transactions
+    .filter(t => t.date.startsWith(ym) && t.type === 'expense')
+    .forEach(t => { const d = parseInt(t.date.split('-')[2]) - 1; daily[d] += t.amount; });
+  return daily;
+}
+
+function last6Months() {
+  const months = [];
+  const [y, m] = currentMonth.split('-').map(Number);
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(y, m - 1 - i, 1);
+    months.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`);
+  }
+  return months;
+}
+
+// ══════════════════════════════════════════
+//  CHARTS
+// ══════════════════════════════════════════
+function destroyChart(key) {
+  if (charts[key]) { charts[key].destroy(); delete charts[key]; }
+}
+
+function renderCharts() {
+  const summary = monthlySummary(currentMonth);
+  const bd = categoryBreakdown(currentMonth);
+  const daily = dailySpend(currentMonth);
+  const months = last6Months();
+
+  // Monthly bar chart
+  destroyChart('monthly');
+  charts['monthly'] = new Chart(document.getElementById('chartMonthly'), {
+    type: 'bar',
+    data: {
+      labels: months.map(m => m.slice(5) + '月'),
+      datasets: [
+        {
+          label: '収入', data: months.map(m => monthlySummary(m).income),
+          backgroundColor: 'rgba(76,175,80,0.7)', borderRadius: 4,
+        },
+        {
+          label: '支出', data: months.map(m => monthlySummary(m).expense),
+          backgroundColor: 'rgba(244,67,54,0.7)', borderRadius: 4,
+        },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { ticks: { callback: v => '¥' + v.toLocaleString(), font: { size: 10 } } },
+      },
+    },
+  });
+
+  // Category donut
+  destroyChart('category');
+  const catKeys = Object.keys(bd);
+  if (catKeys.length > 0) {
+    charts['category'] = new Chart(document.getElementById('chartCategory'), {
+      type: 'doughnut',
+      data: {
+        labels: catKeys.map(k => CATEGORIES[k]?.label || k),
+        datasets: [{ data: catKeys.map(k => bd[k]),
+          backgroundColor: catKeys.map(k => CATEGORIES[k]?.color || '#bdbdbd'),
+          borderWidth: 2, borderColor: '#fff' }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'right', labels: { font: { size: 11 }, boxWidth: 14 } },
+          tooltip: { callbacks: { label: ctx => `¥${ctx.raw.toLocaleString()}` } },
+        },
+      },
+    });
+  } else {
+    document.getElementById('chartCategory').parentElement.innerHTML =
+      '<p style="text-align:center;color:#bbb;padding:40px 0;font-size:13px">支出データがありません</p>';
+  }
+
+  // Daily line chart
+  destroyChart('daily');
+  const [y, m] = currentMonth.split('-').map(Number);
+  const days = new Date(y, m, 0).getDate();
+  charts['daily'] = new Chart(document.getElementById('chartDaily'), {
+    type: 'line',
+    data: {
+      labels: Array.from({length: days}, (_, i) => i + 1),
+      datasets: [{
+        label: '日次支出', data: daily,
+        borderColor: '#667eea', backgroundColor: 'rgba(102,126,234,0.1)',
+        borderWidth: 2, pointRadius: 3, fill: true, tension: 0.3,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10 }, maxTicksLimit: 10 } },
+        y: { ticks: { callback: v => '¥' + v.toLocaleString(), font: { size: 10 } } },
+      },
+    },
+  });
+}
+
+// ══════════════════════════════════════════
+//  DASHBOARD RENDER
+// ══════════════════════════════════════════
+function renderDashboard() {
+  const { income, expense, balance, savingsRate } = monthlySummary(currentMonth);
+
+  let savingsClass = 'card-savings-good';
+  if (savingsRate === null || savingsRate < 10) savingsClass = 'card-savings-bad';
+  else if (savingsRate < 20) savingsClass = 'card-savings-caution';
+
+  const fmt = v => '¥' + Math.abs(v).toLocaleString();
+
+  document.getElementById('summaryGrid').innerHTML = `
+    <div class="summary-card card-income">
+      <div class="label">収入</div>
+      <div class="value">${fmt(income)}</div>
+    </div>
+    <div class="summary-card card-expense">
+      <div class="label">支出</div>
+      <div class="value">${fmt(expense)}</div>
+    </div>
+    <div class="summary-card card-balance">
+      <div class="label">収支差額</div>
+      <div class="value" style="color:${balance >= 0 ? '#1565c0' : '#c62828'}">${balance >= 0 ? '+' : ''}${fmt(balance)}</div>
+    </div>
+    <div class="summary-card ${savingsClass}">
+      <div class="label">貯蓄率</div>
+      <div class="value">${savingsRate !== null ? savingsRate.toFixed(1) + '%' : '---'}</div>
+    </div>
+  `;
+
+  // Insight banner
+  let bannerClass = 'good', bannerTitle = '✅ 収支は健全です', bannerMsg = '';
+  if (income === 0 && expense === 0) {
+    document.getElementById('insightBanner').innerHTML = '';
+  } else {
+    if (balance < 0) {
+      bannerClass = 'danger'; bannerTitle = '⚠️ 今月は赤字です';
+      bannerMsg = `支出が収入を ¥${fmt(Math.abs(balance))} 上回っています。支出を見直しましょう。`;
+    } else if (savingsRate !== null && savingsRate < 10) {
+      bannerClass = 'caution'; bannerTitle = '💛 貯蓄率が低めです';
+      bannerMsg = `貯蓄率 ${savingsRate.toFixed(1)}%。一般的に20%以上が理想です。`;
+    } else if (savingsRate !== null && savingsRate >= 30) {
+      bannerMsg = `貯蓄率 ${savingsRate.toFixed(1)}%。素晴らしいペースで貯蓄できています！`;
+    } else {
+      bannerMsg = `貯蓄率 ${savingsRate !== null ? savingsRate.toFixed(1) + '%' : '---'}。引き続き収支を管理しましょう。`;
+    }
+
+    // Top category
+    const bd = categoryBreakdown(currentMonth);
+    const topCat = Object.entries(bd).sort((a,b) => b[1]-a[1])[0];
+    if (topCat) {
+      const catInfo = CATEGORIES[topCat[0]];
+      bannerMsg += ` 最も多い支出: ${catInfo?.icon} ${catInfo?.label}（¥${topCat[1].toLocaleString()}）`;
+    }
+
+    document.getElementById('insightBanner').innerHTML =
+      `<div class="insight-banner ${bannerClass}"><strong>${bannerTitle}</strong>${bannerMsg}</div>`;
+  }
+
+  renderCharts();
+}
+
+// ══════════════════════════════════════════
+//  TRANSACTIONS RENDER
+// ══════════════════════════════════════════
+function renderTransactions() {
+  const catFilter = document.getElementById('filterCategory').value;
+  const typeFilter = document.getElementById('filterType').value;
+
+  const txs = state.transactions
+    .filter(t => t.date.startsWith(currentMonth))
+    .filter(t => !catFilter || t.category === catFilter)
+    .filter(t => !typeFilter || t.type === typeFilter)
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  const list = document.getElementById('txList');
+  if (txs.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <p>この月のデータがありません。<br>「データ入力」タブからCSVをインポートするか手動で追加してください。</p>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = txs.map(t => {
+    const cat = CATEGORIES[t.category] || CATEGORIES.other;
+    const sign = t.type === 'income' ? '+' : '-';
+    return `
+      <div class="tx-item">
+        <div class="tx-cat-icon" style="background:${cat.color}22">${cat.icon}</div>
+        <div class="tx-meta">
+          <div class="tx-desc">${escHtml(t.description)}</div>
+          <div class="tx-date">${t.date}</div>
+        </div>
+        <div class="tx-right">
+          <div class="tx-amount ${t.type}">${sign}¥${t.amount.toLocaleString()}</div>
+          <span class="tx-cat-badge" onclick="openCatModal('${t.id}')">${cat.label} ✏️</span>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function populateCategoryFilters() {
+  const sel = document.getElementById('filterCategory');
+  sel.innerHTML = '<option value="">すべてのカテゴリ</option>' +
+    Object.entries(CATEGORIES).map(([k,v]) =>
+      `<option value="${k}">${v.icon} ${v.label}</option>`).join('');
+}
+
+function populateCategorySelect() {
+  document.getElementById('inputCategory').innerHTML =
+    Object.entries(CATEGORIES).map(([k,v]) =>
+      `<option value="${k}">${v.icon} ${v.label}</option>`).join('');
+}
+
+// ══════════════════════════════════════════
+//  CATEGORY MODAL
+// ══════════════════════════════════════════
+function openCatModal(txId) {
+  editingTxId = txId;
+  const tx = state.transactions.find(t => t.id === txId);
+  const opts = document.getElementById('catModalOptions');
+  opts.innerHTML = Object.entries(CATEGORIES).map(([k,v]) => `
+    <div class="cat-option ${tx?.category === k ? 'selected' : ''}" onclick="setCat('${k}')">
+      <span class="cat-option-icon">${v.icon}</span>
+      <span class="cat-option-label">${v.label}</span>
+    </div>`).join('');
+  document.getElementById('catModal').classList.add('open');
+}
+
+function setCat(catKey) {
+  if (editingTxId) {
+    const tx = state.transactions.find(t => t.id === editingTxId);
+    if (tx) { tx.category = catKey; tx.categoryOverridden = true; saveState(); }
+  }
+  document.getElementById('catModal').classList.remove('open');
+  renderTransactions();
+}
+
+document.getElementById('catModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('catModal'))
+    document.getElementById('catModal').classList.remove('open');
+});
+
+// ══════════════════════════════════════════
+//  CSV HANDLERS
+// ══════════════════════════════════════════
+function handleCSV(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const result = parseCSVBuffer(e.target.result);
+    if (!result || result.rows.length === 0) {
+      showToast('CSVを解析できませんでした。形式を確認してください。');
+      return;
+    }
+    pendingCSV = result.rows;
+    showCSVPreview(result);
+  };
+  reader.readAsArrayBuffer(file);
+  event.target.value = '';
+}
+
+function showCSVPreview({ rows, formatName }) {
+  const existing = new Set(state.transactions.map(t => t.importId));
+  const newRows = rows.filter(r => !existing.has(r.importId));
+  const dupCount = rows.length - newRows.length;
+  pendingCSV = newRows.map(r => ({
+    ...r,
+    category: categorize(r.description),
+    categoryOverridden: false,
+    id: generateId(),
+  }));
+
+  document.getElementById('csvPreviewTitle').textContent =
+    `フォーマット: ${formatName}　新規 ${newRows.length} 件${dupCount > 0 ? `（重複 ${dupCount} 件スキップ）` : ''}`;
+
+  const previewRows = pendingCSV.slice(0, 5);
+  document.getElementById('csvPreviewRows').innerHTML = previewRows.map(r => {
+    const cat = CATEGORIES[r.category];
+    return `<div class="preview-row">
+      <span>${r.date} ${escHtml(r.description.substring(0,15))}</span>
+      <span>${cat?.icon} ${cat?.label} / ${r.type === 'income' ? '+' : '-'}¥${r.amount.toLocaleString()}</span>
+    </div>`;
+  }).join('') + (pendingCSV.length > 5 ? `<div class="preview-row" style="color:#888">...他 ${pendingCSV.length - 5} 件</div>` : '');
+
+  document.getElementById('csvPreview').style.display = 'block';
+}
+
+function importCSV() {
+  if (pendingCSV.length === 0) { showToast('インポートするデータがありません'); return; }
+  state.transactions.push(...pendingCSV);
+  saveState();
+  document.getElementById('csvPreview').style.display = 'none';
+  pendingCSV = [];
+  showToast(`✅ ${state.transactions.length} 件のデータをインポートしました`);
+  refresh();
+}
+
+function cancelCSV() {
+  pendingCSV = [];
+  document.getElementById('csvPreview').style.display = 'none';
+}
+
+// ══════════════════════════════════════════
+//  MANUAL ENTRY
+// ══════════════════════════════════════════
+let currentType = 'expense';
+function setType(t) {
+  currentType = t;
+  document.getElementById('typeExpenseBtn').classList.toggle('active', t === 'expense');
+  document.getElementById('typeIncomeBtn').classList.toggle('active', t === 'income');
+  document.getElementById('categoryFormGroup').style.display = t === 'expense' ? 'block' : 'none';
+}
+
+function addManual() {
+  const date = document.getElementById('inputDate').value;
+  const amount = parseInt(document.getElementById('inputAmount').value);
+  const desc = document.getElementById('inputDesc').value.trim();
+  const category = currentType === 'expense'
+    ? document.getElementById('inputCategory').value
+    : 'other';
+
+  if (!date || !amount || amount <= 0 || !desc) {
+    showToast('日付・金額・内容を入力してください'); return;
+  }
+
+  state.transactions.push({
+    id: generateId(), date, amount, type: currentType,
+    description: desc, rawDescription: desc,
+    category, categoryOverridden: currentType === 'income',
+    source: 'manual', importId: null,
+  });
+  saveState();
+
+  document.getElementById('inputDate').value = '';
+  document.getElementById('inputAmount').value = '';
+  document.getElementById('inputDesc').value = '';
+  showToast('✅ 追加しました');
+  refresh();
+}
+
+// ══════════════════════════════════════════
+//  SETTINGS
+// ══════════════════════════════════════════
+function saveSettings() {
+  state.settings.monthlyIncomeBudget = parseInt(document.getElementById('settingIncome').value) || 0;
+  state.settings.monthlyExpenseBudget = parseInt(document.getElementById('settingExpense').value) || 0;
+  saveState();
+}
+
+function loadSettingsUI() {
+  if (state.settings.monthlyIncomeBudget)
+    document.getElementById('settingIncome').value = state.settings.monthlyIncomeBudget;
+  if (state.settings.monthlyExpenseBudget)
+    document.getElementById('settingExpense').value = state.settings.monthlyExpenseBudget;
+}
+
+function clearAllData() {
+  if (!confirm('すべてのデータを削除しますか？この操作は取り消せません。')) return;
+  state = { transactions: [], settings: { monthlyIncomeBudget: 0, monthlyExpenseBudget: 0 } };
+  saveState();
+  showToast('データを削除しました');
+  refresh();
+}
+
+// ══════════════════════════════════════════
+//  TAB / MONTH
+// ══════════════════════════════════════════
+function switchTab(name) {
+  ['dashboard','transactions','input'].forEach(n => {
+    document.getElementById(`tab-${n}`).classList.toggle('active', n === name);
+    document.getElementById(`nav${capitalize(n)}`).classList.toggle('active', n === name);
+  });
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'transactions') renderTransactions();
+}
+
+function changeMonth(delta) {
+  const [y, m] = currentMonth.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  currentMonth = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  updateMonthLabel();
+  refresh();
+}
+
+function updateMonthLabel() {
+  const [y, m] = currentMonth.split('-');
+  document.getElementById('monthLabel').textContent = `${y}年 ${parseInt(m)}月`;
+}
+
+// ══════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════
+function generateId() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+function refresh() {
+  const active = document.querySelector('.tab-panel.active')?.id;
+  if (active === 'tab-dashboard') renderDashboard();
+  if (active === 'tab-transactions') renderTransactions();
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+(function init() {
+  loadState();
+  const now = new Date();
+  currentMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  updateMonthLabel();
+  populateCategoryFilters();
+  populateCategorySelect();
+  loadSettingsUI();
+  setType('expense');
+
+  // Set default date for manual input
+  document.getElementById('inputDate').value = now.toISOString().slice(0, 10);
+
+  renderDashboard();
+})();
+</script>
+</body>
+</html>
