@@ -1,516 +1,964 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ヘルスインサイト - 血液検査AI分析アプリ</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AIデイトレ検証システム</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0a0e1a; --bg2: #111827; --card: #141e30; --border: #1f2d45;
+      --t1: #e2e8f0; --t2: #64748b; --t3: #94a3b8;
+      --blue: #3b82f6; --green: #10b981; --red: #ef4444;
+      --yellow: #f59e0b; --purple: #8b5cf6;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--t1);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh}
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            color: #333;
-        }
+    header{
+      background:linear-gradient(135deg,#0d1b2e,#0a0e1a);
+      border-bottom:1px solid var(--border);
+      padding:.875rem 1.5rem;
+      display:flex;align-items:center;justify-content:space-between;gap:1rem
+    }
+    header h1{
+      font-size:1.3rem;font-weight:800;letter-spacing:-.5px;
+      background:linear-gradient(135deg,var(--blue),var(--purple));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent
+    }
+    header p{font-size:.75rem;color:var(--t2);margin-top:.15rem}
+    .live-badge{
+      font-size:.7rem;padding:.25rem .6rem;border-radius:20px;
+      background:rgba(16,185,129,.15);color:var(--green);border:1px solid rgba(16,185,129,.3);
+      white-space:nowrap
+    }
 
-        .app-container {
-            max-width: 480px;
-            margin: 0 auto;
-            background: #fff;
-            min-height: 100vh;
-            box-shadow: 0 0 30px rgba(0,0,0,0.2);
-            position: relative;
-            overflow-x: hidden;
-        }
+    .layout{display:grid;grid-template-columns:300px 1fr;gap:1.25rem;padding:1.25rem;max-width:1500px;margin:0 auto}
+    @media(max-width:900px){.layout{grid-template-columns:1fr}}
 
-        .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 20px;
-            text-align: center;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem;margin-bottom:1.25rem}
+    .card-title{font-size:.875rem;font-weight:700;color:var(--t1);margin-bottom:.875rem;display:flex;align-items:center;gap:.4rem}
 
-        .header h1 {
-            font-size: 24px;
-            font-weight: 600;
-        }
+    .fg{margin-bottom:.75rem}
+    .fg label{display:block;font-size:.72rem;color:var(--t3);margin-bottom:.3rem;font-weight:500}
+    select,input[type=number]{
+      width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:7px;
+      color:var(--t1);padding:.45rem .7rem;font-size:.8rem;outline:none;transition:border-color .2s
+    }
+    select:focus,input[type=number]:focus{border-color:var(--blue)}
+    input[type=range]{width:100%;accent-color:var(--blue);cursor:pointer}
+    .rv{display:flex;align-items:center;gap:.6rem}
+    .rv input{flex:1}.rv span{min-width:44px;text-align:right;font-size:.8rem;font-weight:700;color:var(--blue)}
 
-        .deployment-status {
-            background: #4caf50;
-            color: white;
-            padding: 10px;
-            text-align: center;
-            font-size: 14px;
-        }
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
+      padding:.55rem 1rem;border-radius:8px;border:none;font-size:.82rem;
+      font-weight:700;cursor:pointer;transition:all .18s;width:100%
+    }
+    .btn-run{background:linear-gradient(135deg,var(--blue),#2563eb);color:#fff;padding:.7rem;font-size:.9rem}
+    .btn-opt{background:linear-gradient(135deg,var(--green),#059669);color:#fff}
+    .btn-apply{background:linear-gradient(135deg,var(--purple),#7c3aed);color:#fff}
+    .btn:hover{opacity:.88;transform:translateY(-1px)}
+    .btn:active{transform:translateY(0)}
+    .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
 
-        .deployment-status.error {
-            background: #f44336;
-        }
+    .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem}
+    @media(max-width:600px){.metrics{grid-template-columns:repeat(2,1fr)}}
+    .metric{background:var(--bg2);border-radius:8px;padding:.65rem .5rem;text-align:center}
+    .metric .lbl{font-size:.65rem;color:var(--t2);margin-bottom:.2rem}
+    .metric .val{font-size:1.1rem;font-weight:800}
+    .pos{color:var(--green)} .neg{color:var(--red)} .neu{color:var(--blue)}
 
-        .upload-section {
-            text-align: center;
-            padding: 40px 20px;
-        }
+    .chart-wrap{position:relative;height:260px;margin-bottom:.5rem}
 
-        .upload-area {
-            border: 2px dashed #667eea;
-            border-radius: 12px;
-            padding: 40px 20px;
-            margin: 20px 0;
-            background: #f8f9fa;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
+    .tabs{display:flex;gap:.2rem;background:var(--bg2);padding:.2rem;border-radius:8px;margin-bottom:.875rem}
+    .tab{flex:1;padding:.38rem .5rem;background:transparent;border:none;border-radius:6px;
+      color:var(--t2);font-size:.75rem;cursor:pointer;transition:all .18s;font-weight:600}
+    .tab.on{background:var(--card);color:var(--t1)}
+    .tc{display:none}.tc.on{display:block}
 
-        .upload-area:hover {
-            background: #e8eaf6;
-            transform: scale(1.02);
-        }
+    .tbl-wrap{max-height:220px;overflow-y:auto}
+    table{width:100%;border-collapse:collapse;font-size:.75rem}
+    th{background:var(--bg2);padding:.45rem .5rem;text-align:left;color:var(--t2);font-weight:600;position:sticky;top:0}
+    td{padding:.38rem .5rem;border-bottom:1px solid var(--border)}
+    tr:hover td{background:var(--bg2)}
+    .badge{display:inline-flex;align-items:center;padding:.15rem .45rem;border-radius:4px;font-size:.65rem;font-weight:700}
+    .b-win{background:rgba(16,185,129,.12);color:var(--green)}
+    .b-loss{background:rgba(239,68,68,.12);color:var(--red)}
 
-        .upload-icon {
-            font-size: 48px;
-            color: #667eea;
-            margin-bottom: 10px;
-        }
+    .grade-block{display:flex;align-items:center;gap:1.5rem;padding:.5rem 0}
+    .grade-circle{
+      width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+      font-size:2.2rem;font-weight:900;flex-shrink:0;background:var(--bg2);border:3px solid var(--border)
+    }
+    .grade-circle.S{border-color:var(--yellow);color:var(--yellow)}
+    .grade-circle.A{border-color:var(--green);color:var(--green)}
+    .grade-circle.B{border-color:var(--blue);color:var(--blue)}
+    .grade-circle.C{border-color:var(--t3);color:var(--t3)}
+    .grade-circle.D{border-color:var(--red);color:var(--red)}
 
-        #fileInput {
-            display: none;
-        }
+    .opt-row{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:.75rem}
+    .opt-box{background:var(--bg2);border-radius:8px;padding:.75rem;text-align:center}
+    .opt-box .lbl{font-size:.7rem;color:var(--t2);margin-bottom:.25rem}
+    .opt-box .val{font-size:1.05rem;font-weight:800;color:var(--purple)}
+    .prog{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:.6rem}
+    .prog-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));transition:width .25s}
+    .status-row{display:flex;align-items:center;gap:.5rem;font-size:.75rem;color:var(--t2);margin-top:.5rem}
+    .dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0}
+    .dot.pulse{animation:pulse 1s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
 
-        .questionnaire {
-            display: none;
-            background: #f8f9fa;
-            border-radius: 12px;
-            padding: 20px;
-            margin: 20px;
-        }
+    .tip{padding:.55rem .75rem;border-left:3px solid var(--border);margin-bottom:.6rem;
+         font-size:.8rem;line-height:1.7;border-radius:0 6px 6px 0;background:rgba(255,255,255,.02)}
 
-        .question-item {
-            margin: 20px 0;
-        }
+    #placeholder{text-align:center;padding:3.5rem 1rem}
+    #placeholder .icon{font-size:3.5rem;margin-bottom:.75rem}
+    #placeholder h2{font-size:1.1rem;margin-bottom:.5rem}
+    #placeholder p{color:var(--t2);font-size:.82rem}
+    #results{display:none}
 
-        .question-item label {
-            display: block;
-            margin-bottom: 10px;
-            font-weight: 600;
-            color: #333;
-        }
+    .sparam{background:var(--bg2);border-radius:8px;padding:.75rem;margin-top:.5rem}
 
-        .slider-container {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .slider {
-            flex: 1;
-            -webkit-appearance: none;
-            height: 6px;
-            border-radius: 3px;
-            background: #e0e0e0;
-            outline: none;
-        }
-
-        .slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #667eea;
-            cursor: pointer;
-        }
-
-        .slider-value {
-            min-width: 30px;
-            text-align: center;
-            font-weight: 600;
-            color: #667eea;
-        }
-
-        .analyzing {
-            display: none;
-            text-align: center;
-            padding: 40px;
-        }
-
-        .spinner {
-            width: 50px;
-            height: 50px;
-            border: 5px solid #f3f3f3;
-            border-top: 5px solid #667eea;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 20px;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        .results {
-            display: none;
-            padding: 20px;
-        }
-
-        .overall-score {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-radius: 12px;
-            padding: 30px;
-            text-align: center;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-        }
-
-        .score-grade {
-            font-size: 48px;
-            font-weight: bold;
-            margin: 10px 0;
-        }
-
-        .action-btn {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            padding: 15px 30px;
-            border-radius: 25px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            width: 100%;
-            margin: 20px 0;
-            transition: all 0.3s;
-        }
-
-        .action-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-        }
-    </style>
+    ::-webkit-scrollbar{width:5px;height:5px}
+    ::-webkit-scrollbar-track{background:var(--bg)}
+    ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+  </style>
 </head>
 <body>
-    <div class="app-container">
-        <div class="header">
-            <h1>🧬 ヘルスインサイト</h1>
-            <p style="font-size: 12px; margin-top: 5px; opacity: 0.9;">血液検査AI分析アプリ</p>
+
+<header>
+  <div>
+    <h1>&#9889; AIデイトレ検証システム</h1>
+    <p>過去相場でバックテスト &#x2022; 遺伝的アルゴリズムでAI強化</p>
+  </div>
+  <span class="live-badge">&#9679; LIVE SIMULATOR</span>
+</header>
+
+<div class="layout">
+  <!-- LEFT PANEL -->
+  <div>
+    <div class="card">
+      <div class="card-title">&#128202; 市場設定</div>
+
+      <div class="fg">
+        <label>相場シナリオ</label>
+        <select id="scenario">
+          <option value="bull">強気相場 (Bull Market)</option>
+          <option value="bear">弱気相場 (Bear Market)</option>
+          <option value="sideways">横ばい相場 (Sideways)</option>
+          <option value="volatile">高ボラ相場 (High Volatility)</option>
+          <option value="crash" selected>暴落→回復 (Crash &amp; Recovery)</option>
+          <option value="trend">急上昇トレンド</option>
+          <option value="random">ランダム相場</option>
+        </select>
+      </div>
+
+      <div class="fg">
+        <label>期間 (取引日数)</label>
+        <div class="rv">
+          <input type="range" id="days" min="60" max="500" value="252"
+            oninput="document.getElementById('days_v').textContent=this.value+'日'">
+          <span id="days_v">252日</span>
         </div>
+      </div>
 
-        <div class="deployment-status" id="deploymentStatus">
-            ⚡ ローカル環境で実行中
+      <div class="fg">
+        <label>初期資金</label>
+        <select id="capital">
+          <option value="100000">10万円</option>
+          <option value="500000">50万円</option>
+          <option value="1000000" selected>100万円</option>
+          <option value="5000000">500万円</option>
+          <option value="10000000">1000万円</option>
+        </select>
+      </div>
+
+      <div class="fg">
+        <label>手数料+スリッページ</label>
+        <div class="rv">
+          <input type="range" id="cost" min="0" max="1.5" step="0.05" value="0.1"
+            oninput="document.getElementById('cost_v').textContent=this.value+'%'">
+          <span id="cost_v">0.1%</span>
         </div>
-
-        <div class="upload-section">
-            <h2 style="margin-bottom: 20px; color: #333;">血液検査結果をアップロード</h2>
-            <div class="upload-area" onclick="document.getElementById('fileInput').click()">
-                <div class="upload-icon">📸</div>
-                <p style="color: #667eea; font-weight: 600;">クリックして写真を選択</p>
-                <p style="color: #999; font-size: 14px; margin-top: 10px;">JPG、PNG対応（最大10MB）</p>
-            </div>
-            <input type="file" id="fileInput" accept="image/*" onchange="handleFileUpload(event)">
-        </div>
-
-        <div class="questionnaire" id="questionnaire">
-            <h3 style="margin-bottom: 20px; color: #333;">体調について教えてください</h3>
-            
-            <div class="question-item">
-                <label>疲労感（10が最も疲れている）</label>
-                <div class="slider-container">
-                    <input type="range" class="slider" id="fatigue" min="1" max="10" value="5" oninput="updateSliderValue('fatigue')">
-                    <span class="slider-value" id="fatigue-value">5</span>
-                </div>
-            </div>
-
-            <div class="question-item">
-                <label>集中力（10が最も集中できている）</label>
-                <div class="slider-container">
-                    <input type="range" class="slider" id="concentration" min="1" max="10" value="5" oninput="updateSliderValue('concentration')">
-                    <span class="slider-value" id="concentration-value">5</span>
-                </div>
-            </div>
-
-            <div class="question-item">
-                <label>睡眠の質（10が最も良い）</label>
-                <div class="slider-container">
-                    <input type="range" class="slider" id="sleep" min="1" max="10" value="5" oninput="updateSliderValue('sleep')">
-                    <span class="slider-value" id="sleep-value">5</span>
-                </div>
-            </div>
-
-            <div class="question-item">
-                <label>ストレス（10が最も高い）</label>
-                <div class="slider-container">
-                    <input type="range" class="slider" id="stress" min="1" max="10" value="5" oninput="updateSliderValue('stress')">
-                    <span class="slider-value" id="stress-value">5</span>
-                </div>
-            </div>
-
-            <button class="action-btn" onclick="startAnalysis()">分析を開始</button>
-        </div>
-
-        <div class="analyzing" id="analyzing">
-            <div class="spinner"></div>
-            <h3 style="color: #333;">AI分析中...</h3>
-            <p style="color: #666; font-size: 14px;">分子栄養学の観点から分析しています</p>
-        </div>
-
-        <div class="results" id="results"></div>
+      </div>
     </div>
 
-    <script>
-        let currentFile = null;
-        let userHealthData = {};
+    <div class="card">
+      <div class="card-title">&#129302; AI戦略設定</div>
 
-        function handleFileUpload(event) {
-            const file = event.target.files[0];
-            if (file) {
-                if (file.size > 10 * 1024 * 1024) {
-                    alert('ファイルサイズが大きすぎます（10MB以下）');
-                    return;
-                }
-                currentFile = file;
-                document.querySelector('.upload-section').style.display = 'none';
-                document.getElementById('questionnaire').style.display = 'block';
-            }
-        }
+      <div class="fg">
+        <label>戦略タイプ</label>
+        <select id="strategy" onchange="renderStrategyParams()">
+          <option value="ma">移動平均クロス</option>
+          <option value="rsi">RSI逆張り</option>
+          <option value="macd">MACD</option>
+          <option value="bb">ボリンジャーバンド</option>
+          <option value="momentum">モメンタム</option>
+          <option value="combo" selected>複合AI戦略 (推奨)</option>
+        </select>
+      </div>
 
-        function updateSliderValue(sliderId) {
-            const slider = document.getElementById(sliderId);
-            const valueDisplay = document.getElementById(sliderId + '-value');
-            valueDisplay.textContent = slider.value;
-            userHealthData[sliderId] = parseInt(slider.value);
-        }
+      <div id="sparams" class="sparam"></div>
 
-        async function startAnalysis() {
-            document.getElementById('questionnaire').style.display = 'none';
-            document.getElementById('analyzing').style.display = 'block';
-
-            try {
-                const base64Image = await convertToBase64(currentFile);
-                
-                const response = await fetch('/api/analyze', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        image: base64Image,
-                        healthData: userHealthData
-                    })
-                });
-
-                const result = await response.json();
-                
-                setTimeout(() => {
-                    document.getElementById('analyzing').style.display = 'none';
-                    displayResults(result.analysis || getDemoResults());
-                }, 2000);
-                
-            } catch (error) {
-                console.error('Error:', error);
-                setTimeout(() => {
-                    document.getElementById('analyzing').style.display = 'none';
-                    displayResults(getDemoResults());
-                }, 2000);
-            }
-        }
-
-        function convertToBase64(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.readAsDataURL(file);
-                reader.onload = () => resolve(reader.result);
-                reader.onerror = error => reject(error);
-            });
-        }
-
-        function getDemoResults() {
-            return {
-                overallGrade: 'B',
-                overallMessage: 'エネルギー産生に改善の余地があります',
-                bloodTests: [
-                    {
-                        name: 'ヘモグロビン',
-                        value: 13.5,
-                        unit: 'g/dL',
-                        reference: '13.7-16.8',
-                        status: 'warning',
-                        explanation: '酸素運搬能力がやや低下しています。'
-                    }
-                ],
-                supplements: [
-                    {
-                        name: 'ヘム鉄',
-                        dosage: '10mg',
-                        timing: '空腹時'
-                    }
-                ]
-            };
-        }
-function displayResults(analysis) {
-    const resultsDiv = document.getElementById('results');
-    resultsDiv.style.display = 'block';
-    
-    let resultsHTML = `
-        <div class="overall-score">
-            <p style="font-size: 14px; opacity: 0.9;">総合評価</p>
-            <div class="score-grade">${analysis.overallGrade || 'B'}</div>
-            <p style="font-size: 14px; margin-top: 10px; line-height: 1.5;">
-                ${analysis.overallMessage || '分析結果を表示'}
-            </p>
+      <div class="fg" style="margin-top:.75rem">
+        <label>ポジションサイズ</label>
+        <div class="rv">
+          <input type="range" id="pos_size" min="10" max="100" step="10" value="100"
+            oninput="document.getElementById('pos_v').textContent=this.value+'%'">
+          <span id="pos_v">100%</span>
         </div>
-    `;
+      </div>
 
-    // 重要な所見
-    if (analysis.criticalFindings && analysis.criticalFindings.length > 0) {
-        resultsHTML += `
-            <div style="background: #fff3e0; padding: 15px; border-radius: 8px; margin: 15px 20px;">
-                <h3 style="color: #ff9800; margin-bottom: 10px;">⚠️ 重要な所見</h3>
-                <ul style="color: #666; line-height: 1.6;">
-                    ${analysis.criticalFindings.map(f => `<li>${f}</li>`).join('')}
-                </ul>
-            </div>
-        `;
-    }
-
-    // 血液検査結果
-    if (analysis.bloodTests && analysis.bloodTests.length > 0) {
-        resultsHTML += '<div style="padding: 20px;"><h3 style="margin-bottom: 15px;">📊 検査結果詳細</h3>';
-        
-        analysis.bloodTests.forEach(test => {
-            const statusColor = test.status === 'normal' ? '#4caf50' : 
-                               test.status === 'warning' ? '#ff9800' : '#f44336';
-            
-            resultsHTML += `
-                <div style="background: white; border-left: 4px solid ${statusColor}; padding: 15px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                        <h4 style="color: #333;">${test.name}</h4>
-                        <span style="background: ${statusColor}20; color: ${statusColor}; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">
-                            ${test.value} ${test.unit}
-                        </span>
-                    </div>
-                    <p style="color: #666; font-size: 12px; margin-bottom: 5px;">
-                        基準値: ${test.reference} | 最適値: ${test.optimalRange || test.reference}
-                    </p>
-                    <p style="color: #333; line-height: 1.5; margin-top: 10px;">
-                        ${test.interpretation}
-                    </p>
-                    ${test.bodyImpact ? `
-                        <p style="color: #667eea; font-size: 14px; margin-top: 8px;">
-                            💡 ${test.bodyImpact}
-                        </p>
-                    ` : ''}
-                    ${test.symptomRelation ? `
-                        <p style="color: #ff9800; font-size: 14px; margin-top: 8px;">
-                            🔗 ${test.symptomRelation}
-                        </p>
-                    ` : ''}
-                </div>
-            `;
-        });
-        resultsHTML += '</div>';
-    }
-
-    // 根本原因の分析
-    if (analysis.rootCauses) {
-        resultsHTML += `
-            <div style="background: #f8f9fa; padding: 20px; margin: 15px 20px; border-radius: 8px;">
-                <h3 style="color: #333; margin-bottom: 15px;">🔍 症状の根本原因</h3>
-                ${analysis.rootCauses.fatigue ? `
-                    <div style="margin-bottom: 10px;">
-                        <strong>疲労感について：</strong>
-                        <p style="color: #666; margin-top: 5px;">${analysis.rootCauses.fatigue}</p>
-                    </div>
-                ` : ''}
-                ${analysis.rootCauses.concentration ? `
-                    <div style="margin-bottom: 10px;">
-                        <strong>集中力について：</strong>
-                        <p style="color: #666; margin-top: 5px;">${analysis.rootCauses.concentration}</p>
-                    </div>
-                ` : ''}
-            </div>
-        `;
-    }
-
-    // サプリメント推奨
-    if (analysis.supplements && analysis.supplements.length > 0) {
-        resultsHTML += `
-            <div style="padding: 20px;">
-                <h3 style="margin-bottom: 15px;">💊 推奨サプリメント</h3>
-        `;
-        
-        analysis.supplements.forEach(supp => {
-            const priorityColor = supp.priority === 'HIGH' ? '#f44336' : 
-                                 supp.priority === 'MEDIUM' ? '#ff9800' : '#4caf50';
-            
-            resultsHTML += `
-                <div style="background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <h4 style="color: #333;">${supp.name}</h4>
-                        <span style="background: ${priorityColor}20; color: ${priorityColor}; padding: 4px 12px; border-radius: 12px; font-size: 12px;">
-                            ${supp.priority === 'HIGH' ? '最優先' : supp.priority === 'MEDIUM' ? '推奨' : '検討'}
-                        </span>
-                    </div>
-                    <p style="color: #666; margin-top: 10px;">
-                        <strong>用量:</strong> ${supp.dosage} | 
-                        <strong>タイミング:</strong> ${supp.timing} | 
-                        <strong>期間:</strong> ${supp.duration || '3ヶ月'}
-                    </p>
-                    <p style="color: #667eea; margin-top: 8px; font-size: 14px;">
-                        ${supp.reason}
-                    </p>
-                    ${supp.expectedBenefit ? `
-                        <p style="color: #4caf50; margin-top: 5px; font-size: 14px;">
-                            ✅ ${supp.expectedBenefit}
-                        </p>
-                    ` : ''}
-                </div>
-            `;
-        });
-        resultsHTML += '</div>';
-    }
-
-    // 食事推奨
-    if (analysis.dietRecommendations && analysis.dietRecommendations.length > 0) {
-        resultsHTML += `
-            <div style="background: #e8f5e9; padding: 20px; margin: 15px 20px; border-radius: 8px;">
-                <h3 style="color: #333; margin-bottom: 15px;">🥗 食事改善アドバイス</h3>
-        `;
-        
-        analysis.dietRecommendations.forEach(diet => {
-            resultsHTML += `
-                <div style="margin-bottom: 15px;">
-                    <h4 style="color: #4caf50;">${diet.category}</h4>
-                    <p style="color: #666; margin-top: 5px;">
-                        ${diet.foods ? diet.foods.join('、') : ''} 
-                        ${diet.amount ? `（${diet.amount}）` : ''}
-                        ${diet.frequency ? `- ${diet.frequency}` : ''}
-                    </p>
-                    ${diet.reason ? `<p style="color: #999; font-size: 14px; margin-top: 5px;">${diet.reason}</p>` : ''}
-                </div>
-            `;
-        });
-        resultsHTML += '</div>';
-    }
-
-    resultsHTML += `
-        <div style="padding: 20px;">
-            <button class="action-btn" onclick="location.reload()">新しい分析を開始</button>
+      <div class="fg">
+        <label>損切りライン (0=なし)</label>
+        <div class="rv">
+          <input type="range" id="sl" min="0" max="10" step="0.5" value="3"
+            oninput="document.getElementById('sl_v').textContent=+this.value>0?this.value+'%':'なし'">
+          <span id="sl_v">3%</span>
         </div>
-    `;
+      </div>
 
-    resultsDiv.innerHTML = resultsHTML;
+      <div class="fg">
+        <label>利確ライン (0=なし)</label>
+        <div class="rv">
+          <input type="range" id="tp" min="0" max="20" step="0.5" value="6"
+            oninput="document.getElementById('tp_v').textContent=+this.value>0?this.value+'%':'なし'">
+          <span id="tp_v">6%</span>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-run" onclick="runBacktest()">&#9654; バックテスト実行</button>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:1.25rem 0">
+
+    <div class="card">
+      <div class="card-title">&#129516; AI自動最適化</div>
+      <p style="font-size:.75rem;color:var(--t2);margin-bottom:.75rem">遺伝的アルゴリズムで最強パラメータを探索</p>
+
+      <div class="fg">
+        <label>最適化指標</label>
+        <select id="opt_metric">
+          <option value="sharpe">シャープレシオ</option>
+          <option value="return">総リターン</option>
+          <option value="calmar">カルマーレシオ</option>
+        </select>
+      </div>
+
+      <div class="fg">
+        <label>世代数</label>
+        <div class="rv">
+          <input type="range" id="gens" min="5" max="50" value="20"
+            oninput="document.getElementById('gens_v').textContent=this.value">
+          <span id="gens_v">20</span>
+        </div>
+      </div>
+
+      <button class="btn btn-opt" onclick="runOptimization()" id="opt_btn">&#129516; 最適化開始</button>
+
+      <div id="opt_prog" style="display:none;margin-top:.75rem">
+        <div class="status-row">
+          <div class="dot pulse" id="opt_dot"></div>
+          <span id="opt_status">最適化中...</span>
+        </div>
+        <div class="prog"><div class="prog-fill" id="opt_bar" style="width:0%"></div></div>
+      </div>
+
+      <div id="opt_out" style="display:none;margin-top:.75rem">
+        <div class="opt-row">
+          <div class="opt-box"><div class="lbl">最適シャープ比</div><div class="val" id="opt_sharpe">-</div></div>
+          <div class="opt-box"><div class="lbl">最適リターン</div><div class="val" id="opt_ret">-</div></div>
+        </div>
+        <div style="font-size:.7rem;color:var(--t2);margin-bottom:.5rem;word-break:break-all" id="opt_params_txt"></div>
+        <button class="btn btn-apply" onclick="applyOptParams()">&#10024; 最適パラメータを適用 &amp; 再実行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div>
+    <div id="placeholder" class="card">
+      <div class="icon">&#128200;</div>
+      <h2>バックテストを開始してください</h2>
+      <p>左パネルで設定し「バックテスト実行」をクリック</p>
+    </div>
+
+    <div id="results">
+      <div class="card">
+        <div class="card-title">&#127942; AIトレーダー評価</div>
+        <div class="grade-block">
+          <div class="grade-circle" id="grade_el">-</div>
+          <div class="metrics" id="metrics_grid" style="flex:1"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tabs">
+          <button class="tab on" onclick="switchTab('t_price',this)">価格チャート</button>
+          <button class="tab" onclick="switchTab('t_equity',this)">資産推移</button>
+          <button class="tab" onclick="switchTab('t_dd',this)">ドローダウン</button>
+        </div>
+        <div id="t_price" class="tc on"><div class="chart-wrap"><canvas id="priceChart"></canvas></div></div>
+        <div id="t_equity" class="tc"><div class="chart-wrap"><canvas id="equityChart"></canvas></div></div>
+        <div id="t_dd" class="tc"><div class="chart-wrap"><canvas id="ddChart"></canvas></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">&#128203; 取引履歴</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>エントリー</th><th>エグジット</th>
+                <th>買値</th><th>売値</th><th>損益</th><th>損益率</th><th>結果</th>
+              </tr>
+            </thead>
+            <tbody id="trade_rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">&#128161; AI診断・改善提案</div>
+        <div id="ai_tips"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────
+var charts = {};
+var bestParams = null;
+
+var CHART_DEF = {
+  responsive:true, maintainAspectRatio:false, animation:{duration:250},
+  plugins:{
+    legend:{labels:{color:'#64748b',font:{size:10},boxWidth:12}},
+    tooltip:{backgroundColor:'#141e30',borderColor:'#1f2d45',borderWidth:1,
+             titleColor:'#e2e8f0',bodyColor:'#94a3b8'}
+  },
+  scales:{
+    x:{ticks:{color:'#475569',maxTicksLimit:8,font:{size:9}},grid:{color:'rgba(31,45,69,.6)'}},
+    y:{ticks:{color:'#475569',font:{size:9}},grid:{color:'rgba(31,45,69,.6)'}}
+  }
+};
+
+// ── RNG ───────────────────────────────────────
+function mkRng(seed){
+  var s = (seed >>> 0) || 12345;
+  return function(){
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
 }
-        // 初期化時のステータス確認
-        const isLocal = window.location.hostname === 'localhost';
-        document.getElementById('deploymentStatus').textContent = 
-            isLocal ? '⚡ ローカル環境で実行中' : '✅ Vercel環境で稼働中';
-    </script>
+function norm(rng){
+  var u = rng() || 1e-10, v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+// ── PRICE DATA ────────────────────────────────
+var SCENARIOS = {
+  bull:    {drift:.22,  vol:.14},
+  bear:    {drift:-.18, vol:.20},
+  sideways:{drift:.01,  vol:.09},
+  volatile:{drift:.04,  vol:.40},
+  crash:   {drift:.08,  vol:.28, crash:true},
+  trend:   {drift:.35,  vol:.12},
+  random:  {drift:.05,  vol:.22}
+};
+
+function generateOHLCV(scenario, days){
+  var cfg = SCENARIOS[scenario] || SCENARIOS.random;
+  var rng = mkRng(42);
+  var close = 10000;
+  var dt = 1/252;
+
+  // weekday dates
+  var dates = [];
+  var dc = new Date('2023-01-02');
+  while(dates.length < days){
+    if(dc.getDay() !== 0 && dc.getDay() !== 6)
+      dates.push(dc.toISOString().slice(0,10));
+    dc.setDate(dc.getDate() + 1);
+  }
+
+  var rows = [];
+  for(var i = 0; i < days; i++){
+    var mu = cfg.drift, sig = cfg.vol;
+    if(cfg.crash){
+      var mid = days / 2;
+      if(i > mid*.25 && i < mid*.55){ mu = -2.0; sig = .6; }
+      else if(i >= mid*.55){ mu = .6; sig = .3; }
+    }
+    var ret = mu*dt + sig*Math.sqrt(dt)*norm(rng);
+    close = close * Math.exp(ret);
+    var iv = rng()*.015 + .003;
+    var open = close * (1 + (rng()-.5)*iv);
+    var hi = Math.max(open, close) * (1 + rng()*iv);
+    var lo = Math.min(open, close) * (1 - rng()*iv);
+    rows.push({date:dates[i], open:open, high:hi, low:lo, close:close, vol:Math.floor(rng()*800000+200000)});
+  }
+  return rows;
+}
+
+// ── INDICATORS ────────────────────────────────
+function sma(arr, p){
+  return arr.map(function(_,i){
+    if(i < p-1) return null;
+    var s = 0;
+    for(var k = i-p+1; k <= i; k++) s += arr[k];
+    return s/p;
+  });
+}
+function ema(arr, p){
+  var k = 2/(p+1);
+  var out = new Array(arr.length).fill(null);
+  var first = -1;
+  for(var i = 0; i < arr.length; i++) if(arr[i] !== null){ first = i; break; }
+  if(first < 0) return out;
+  out[first] = arr[first];
+  for(var i = first+1; i < arr.length; i++)
+    out[i] = arr[i] !== null ? arr[i]*k + out[i-1]*(1-k) : out[i-1];
+  return out;
+}
+function rsiCalc(closes, p){
+  p = p || 14;
+  var out = new Array(closes.length).fill(null);
+  if(closes.length < p+1) return out;
+  var ag = 0, al = 0;
+  for(var i = 1; i <= p; i++){
+    var d = closes[i] - closes[i-1];
+    if(d > 0) ag += d; else al -= d;
+  }
+  ag /= p; al /= p;
+  out[p] = al === 0 ? 100 : 100 - 100/(1 + ag/al);
+  for(var i = p+1; i < closes.length; i++){
+    var d = closes[i] - closes[i-1];
+    ag = (ag*(p-1) + Math.max(0,d)) / p;
+    al = (al*(p-1) + Math.max(0,-d)) / p;
+    out[i] = al === 0 ? 100 : 100 - 100/(1 + ag/al);
+  }
+  return out;
+}
+function macdCalc(closes, f, s, sig){
+  f = f||12; s = s||26; sig = sig||9;
+  var fe = ema(closes,f), se = ema(closes,s);
+  var ml = closes.map(function(_,i){ return fe[i]!==null&&se[i]!==null ? fe[i]-se[i] : null; });
+  var sl = ema(ml, sig);
+  var hist = ml.map(function(v,i){ return v!==null&&sl[i]!==null ? v-sl[i] : null; });
+  return {ml:ml, sl:sl, hist:hist};
+}
+function bband(closes, p, k){
+  p = p||20; k = k||2;
+  var mid = sma(closes, p);
+  var up = new Array(closes.length).fill(null);
+  var dn = new Array(closes.length).fill(null);
+  for(var i = p-1; i < closes.length; i++){
+    var sl = closes.slice(i-p+1, i+1);
+    var m = mid[i];
+    var std = Math.sqrt(sl.reduce(function(a,v){ return a+Math.pow(v-m,2); },0)/p);
+    up[i] = m + k*std; dn[i] = m - k*std;
+  }
+  return {mid:mid, up:up, dn:dn};
+}
+
+// ── SIGNALS ───────────────────────────────────
+function genSignals(ohlcv, strategy, p){
+  var closes = ohlcv.map(function(d){ return d.close; });
+  var n = ohlcv.length;
+  var sig = new Array(n).fill(0);
+
+  if(strategy === 'ma'){
+    var sh = sma(closes, p.short||10), lg = sma(closes, p.long||30);
+    for(var i = 1; i < n; i++){
+      if(!sh[i]||!lg[i]) continue;
+      if(sh[i]>lg[i] && sh[i-1]<=lg[i-1]) sig[i]=1;
+      else if(sh[i]<lg[i] && sh[i-1]>=lg[i-1]) sig[i]=-1;
+    }
+  } else if(strategy === 'rsi'){
+    var r = rsiCalc(closes, p.period||14);
+    var os = p.oversold||30, ob = p.overbought||70;
+    for(var i = 1; i < n; i++){
+      if(r[i]===null) continue;
+      if(r[i]<os && r[i-1]>=os) sig[i]=1;
+      else if(r[i]>ob && r[i-1]<=ob) sig[i]=-1;
+    }
+  } else if(strategy === 'macd'){
+    var mc = macdCalc(closes, p.fast||12, p.slow||26, p.sig||9);
+    for(var i = 1; i < n; i++){
+      if(mc.hist[i]===null||mc.hist[i-1]===null) continue;
+      if(mc.hist[i]>0 && mc.hist[i-1]<=0) sig[i]=1;
+      else if(mc.hist[i]<0 && mc.hist[i-1]>=0) sig[i]=-1;
+    }
+  } else if(strategy === 'bb'){
+    var bb = bband(closes, p.period||20, p.std||2);
+    for(var i = 1; i < n; i++){
+      if(!bb.up[i]) continue;
+      if(closes[i]<bb.dn[i] && closes[i-1]>=bb.dn[i-1]) sig[i]=1;
+      if(closes[i]>bb.up[i]) sig[i]=-1;
+    }
+  } else if(strategy === 'momentum'){
+    var lb = p.lookback||20, th = (p.threshold||5)/100;
+    for(var i = lb; i < n; i++){
+      var m = (closes[i]-closes[i-lb])/closes[i-lb];
+      if(m>th) sig[i]=1;
+      else if(m<-th) sig[i]=-1;
+    }
+  } else {
+    // combo
+    var sh = ema(closes, p.short||10), lg = ema(closes, p.long||30);
+    var r = rsiCalc(closes, p.rp||14);
+    var mc = macdCalc(closes, 12, 26, 9);
+    var os = p.os||35, ob = p.ob||65;
+    for(var i = 1; i < n; i++){
+      if(!sh[i]||!lg[i]||r[i]===null) continue;
+      var trendUp = sh[i] > lg[i];
+      var mpos = mc.hist[i]!==null && mc.hist[i]>0 && mc.hist[i-1]!==null && mc.hist[i]>mc.hist[i-1];
+      if(trendUp && r[i]<os && mpos) sig[i]=1;
+      else if(r[i]>ob || (!trendUp && sh[i]<sh[i-1])) sig[i]=-1;
+    }
+  }
+  return sig;
+}
+
+// ── BACKTEST ENGINE ───────────────────────────
+function backtest(ohlcv, sigs, cfg){
+  var capital=cfg.capital, posSize=cfg.posSize, sl=cfg.sl, tp=cfg.tp, cost=cfg.cost;
+  var cash=capital, shares=0, entry=0, inPos=false;
+  var equity=[capital], trades=[];
+
+  for(var i = 0; i < ohlcv.length; i++){
+    var price = ohlcv[i].close;
+
+    if(inPos){
+      var pct = (price-entry)/entry*100;
+      if(sl>0 && pct<-sl){
+        var proc = shares*price*(1-cost/100);
+        var t = trades[trades.length-1];
+        t.exit=ohlcv[i].date; t.ep=price;
+        t.pnl=proc-(shares*entry*(1+cost/100)); t.pct=pct-cost*2; t.why='SL';
+        cash+=proc; shares=0; inPos=false;
+      } else if(tp>0 && pct>tp){
+        var proc = shares*price*(1-cost/100);
+        var t = trades[trades.length-1];
+        t.exit=ohlcv[i].date; t.ep=price;
+        t.pnl=proc-(shares*entry*(1+cost/100)); t.pct=pct-cost*2; t.why='TP';
+        cash+=proc; shares=0; inPos=false;
+      }
+    }
+
+    if(sigs[i]===1 && !inPos){
+      var inv = cash*(posSize/100);
+      if(inv*(1+cost/100) <= cash){
+        shares=inv/price; cash-=inv*(1+cost/100);
+        entry=price; inPos=true;
+        trades.push({id:trades.length+1,date:ohlcv[i].date,entry:price,exit:null,ep:null,pnl:null,pct:null,why:null});
+      }
+    } else if(sigs[i]===-1 && inPos){
+      var proc = shares*price*(1-cost/100);
+      var t = trades[trades.length-1];
+      t.exit=ohlcv[i].date; t.ep=price;
+      t.pnl=proc-(shares*entry*(1+cost/100)); t.pct=(price-entry)/entry*100-cost*2; t.why='SIG';
+      cash+=proc; shares=0; inPos=false;
+    }
+
+    equity.push(cash + shares*price);
+  }
+
+  if(inPos){
+    var lp = ohlcv[ohlcv.length-1].close;
+    var proc = shares*lp*(1-cost/100);
+    var t = trades[trades.length-1];
+    t.exit=ohlcv[ohlcv.length-1].date; t.ep=lp;
+    t.pnl=proc-(shares*entry*(1+cost/100)); t.pct=(lp-entry)/entry*100; t.why='EOD';
+  }
+
+  return {equity:equity, trades:trades};
+}
+
+// ── METRICS ───────────────────────────────────
+function calcMetrics(equity, trades, capital){
+  var fin = equity[equity.length-1];
+  var totalRet = (fin-capital)/capital*100;
+  var dr = [];
+  for(var i = 1; i < equity.length; i++)
+    if(equity[i-1]>0) dr.push((equity[i]-equity[i-1])/equity[i-1]);
+  var avg = dr.reduce(function(a,b){return a+b;},0) / (dr.length||1);
+  var variance = dr.reduce(function(a,r){return a+Math.pow(r-avg,2);},0) / (dr.length||1);
+  var std = Math.sqrt(variance);
+  var annRet = avg*252*100;
+  var annStd = std*Math.sqrt(252)*100;
+  var sharpe = annStd>0 ? annRet/annStd : 0;
+
+  var peak=equity[0], mdd=0;
+  var dds=[0];
+  for(var i = 1; i < equity.length; i++){
+    if(equity[i]>peak) peak=equity[i];
+    var dd = (equity[i]-peak)/peak*100;
+    dds.push(dd);
+    if(dd<mdd) mdd=dd;
+  }
+  var calmar = mdd!==0 ? -annRet/mdd : 0;
+
+  var done = trades.filter(function(t){return t.pnl!==null;});
+  var wins = done.filter(function(t){return t.pnl>0;});
+  var loss = done.filter(function(t){return t.pnl<=0;});
+  var winRate = done.length ? wins.length/done.length*100 : 0;
+  var gp = wins.reduce(function(a,t){return a+t.pnl;},0);
+  var gl = Math.abs(loss.reduce(function(a,t){return a+t.pnl;},0));
+  var pf = gl>0 ? Math.min(gp/gl,99) : gp>0 ? 99 : 0;
+
+  return {totalRet:totalRet,annRet:annRet,annStd:annStd,sharpe:sharpe,
+          mdd:mdd,calmar:calmar,winRate:winRate,pf:pf,numTrades:done.length,fin:fin,dds:dds};
+}
+
+function calcGrade(m){
+  var s=0;
+  s += m.sharpe>2?40:m.sharpe>1.5?32:m.sharpe>1?24:m.sharpe>0.5?16:m.sharpe>0?8:0;
+  s += m.winRate>65?25:m.winRate>55?20:m.winRate>45?15:m.winRate>35?10:5;
+  s += Math.abs(m.mdd)<5?20:Math.abs(m.mdd)<10?16:Math.abs(m.mdd)<20?10:Math.abs(m.mdd)<30?5:0;
+  s += m.totalRet>30?15:m.totalRet>20?12:m.totalRet>10?9:m.totalRet>0?5:0;
+  return s>=85?'S':s>=70?'A':s>=50?'B':s>=30?'C':'D';
+}
+
+// ── STRATEGY PARAM UI ─────────────────────────
+var SPARAM_DEFS = {
+  ma:[
+    {k:'short',l:'短期MA期間',min:3,max:30,v:10,s:1},
+    {k:'long', l:'長期MA期間',min:10,max:100,v:30,s:1}
+  ],
+  rsi:[
+    {k:'period',    l:'RSI期間',    min:5,max:30,v:14,s:1},
+    {k:'oversold',  l:'売られすぎ', min:10,max:40,v:30,s:1},
+    {k:'overbought',l:'買われすぎ', min:60,max:90,v:70,s:1}
+  ],
+  macd:[
+    {k:'fast',l:'Fast EMA',min:5,max:20,v:12,s:1},
+    {k:'slow',l:'Slow EMA',min:15,max:50,v:26,s:1},
+    {k:'sig', l:'Signal',  min:5,max:20,v:9, s:1}
+  ],
+  bb:[
+    {k:'period',l:'BB期間',      min:10,max:50,v:20,s:1},
+    {k:'std',   l:'標準偏差倍率',min:1, max:4, v:2, s:.5}
+  ],
+  momentum:[
+    {k:'lookback', l:'ルックバック',min:5,max:60,v:20,s:1},
+    {k:'threshold',l:'閾値(%)',    min:1,max:15,v:5, s:1}
+  ],
+  combo:[
+    {k:'short',l:'短期EMA',      min:3,max:20,v:10,s:1},
+    {k:'long', l:'長期EMA',      min:20,max:60,v:30,s:1},
+    {k:'rp',   l:'RSI期間',      min:7,max:21,v:14,s:1},
+    {k:'os',   l:'RSI買いライン',min:20,max:45,v:35,s:1},
+    {k:'ob',   l:'RSI売りライン',min:55,max:80,v:65,s:1}
+  ]
+};
+
+function renderStrategyParams(){
+  var st = document.getElementById('strategy').value;
+  var defs = SPARAM_DEFS[st] || [];
+  document.getElementById('sparams').innerHTML = defs.map(function(d){
+    return '<div class="fg" style="margin-bottom:.5rem">' +
+      '<label>' + d.l + '</label>' +
+      '<div class="rv">' +
+        '<input type="range" data-k="' + d.k + '" min="' + d.min + '" max="' + d.max + '" step="' + d.s + '" value="' + d.v + '" oninput="this.nextElementSibling.textContent=this.value">' +
+        '<span>' + d.v + '</span>' +
+      '</div></div>';
+  }).join('');
+}
+
+function getParams(){
+  var p = {};
+  document.querySelectorAll('#sparams [data-k]').forEach(function(el){
+    p[el.dataset.k] = +el.value;
+  });
+  return p;
+}
+
+function switchTab(id, btn){
+  document.querySelectorAll('.tc').forEach(function(e){ e.classList.remove('on'); });
+  document.querySelectorAll('.tab').forEach(function(e){ e.classList.remove('on'); });
+  document.getElementById(id).classList.add('on');
+  btn.classList.add('on');
+}
+
+function fmtPct(v, d){ d=d||1; return (v>=0?'+':'')+v.toFixed(d)+'%'; }
+function fmtYen(v){ return (v>=0?'+':'-')+'¥'+Math.abs(v).toLocaleString('ja-JP',{maximumFractionDigits:0}); }
+
+// ── CHARTS ────────────────────────────────────
+function mkChart(id, cfg){
+  if(charts[id]) charts[id].destroy();
+  charts[id] = new Chart(document.getElementById(id), cfg);
+}
+
+function drawPriceChart(ohlcv, sigs, p, st){
+  var labels = ohlcv.map(function(d){return d.date;});
+  var closes = ohlcv.map(function(d){return d.close;});
+  var buyPts = ohlcv.map(function(d,i){return sigs[i]===1?d.close:null;});
+  var selPts = ohlcv.map(function(d,i){return sigs[i]===-1?d.close:null;});
+  var sh = st==='ma' ? sma(closes,p.short||10) : ema(closes,p.short||10);
+  var lg = st==='ma' ? sma(closes,p.long||30)  : ema(closes,p.long||30);
+
+  mkChart('priceChart',{
+    type:'line',
+    data:{labels:labels,datasets:[
+      {label:'価格',data:closes,borderColor:'#60a5fa',backgroundColor:'rgba(96,165,250,.06)',
+       borderWidth:1.5,pointRadius:0,fill:true,order:4},
+      {label:'短期MA',data:sh,borderColor:'#f59e0b',borderWidth:1,pointRadius:0,borderDash:[3,3],order:3},
+      {label:'長期MA',data:lg,borderColor:'#8b5cf6',borderWidth:1,pointRadius:0,borderDash:[6,4],order:3},
+      {label:'買い',data:buyPts,borderColor:'#10b981',backgroundColor:'#10b981',
+       pointRadius:7,pointStyle:'triangle',showLine:false,order:1},
+      {label:'売り',data:selPts,borderColor:'#ef4444',backgroundColor:'#ef4444',
+       pointRadius:7,pointStyle:'triangle',pointRotation:180,showLine:false,order:1}
+    ]},
+    options:Object.assign({},CHART_DEF,{interaction:{mode:'index',intersect:false}})
+  });
+}
+
+function drawEquityChart(ohlcv, equity, capital){
+  var labels = ['開始'].concat(ohlcv.map(function(d){return d.date;}));
+  var pct = equity.map(function(v){return (v/capital-1)*100;});
+  var first = ohlcv[0].close;
+  var bnh = [0].concat(ohlcv.map(function(d){return (d.close/first-1)*100;}));
+  mkChart('equityChart',{
+    type:'line',
+    data:{labels:labels,datasets:[
+      {label:'AI戦略',data:pct,borderColor:'#10b981',backgroundColor:'rgba(16,185,129,.1)',
+       borderWidth:2,pointRadius:0,fill:true},
+      {label:'Buy&Hold',data:bnh,borderColor:'#64748b',borderWidth:1.5,pointRadius:0,borderDash:[5,4]}
+    ]},
+    options:Object.assign({},CHART_DEF,{
+      scales:Object.assign({},CHART_DEF.scales,{
+        y:Object.assign({},CHART_DEF.scales.y,{
+          ticks:Object.assign({},CHART_DEF.scales.y.ticks,{callback:function(v){return v.toFixed(1)+'%';}})
+        })
+      })
+    })
+  });
+}
+
+function drawDDChart(dds, ohlcv){
+  var labels = ['開始'].concat(ohlcv.map(function(d){return d.date;}));
+  mkChart('ddChart',{
+    type:'line',
+    data:{labels:labels,datasets:[{
+      label:'ドローダウン',data:dds,borderColor:'#ef4444',
+      backgroundColor:'rgba(239,68,68,.18)',borderWidth:1.5,pointRadius:0,fill:true
+    }]},
+    options:Object.assign({},CHART_DEF,{
+      scales:Object.assign({},CHART_DEF.scales,{
+        y:Object.assign({},CHART_DEF.scales.y,{
+          max:0,
+          ticks:Object.assign({},CHART_DEF.scales.y.ticks,{callback:function(v){return v.toFixed(1)+'%';}})
+        })
+      })
+    })
+  });
+}
+
+// ── RENDER RESULTS ────────────────────────────
+function renderResults(ohlcv, sigs, res, m, p, st, capital){
+  document.getElementById('placeholder').style.display='none';
+  document.getElementById('results').style.display='block';
+
+  var g = calcGrade(m);
+  var ge = document.getElementById('grade_el');
+  ge.className = 'grade-circle ' + g;
+  ge.textContent = g;
+
+  var mlist = [
+    {l:'総リターン',v:fmtPct(m.totalRet),cls:m.totalRet>=0?'pos':'neg'},
+    {l:'シャープ比',v:m.sharpe.toFixed(2),cls:m.sharpe>1?'pos':m.sharpe>0?'neu':'neg'},
+    {l:'最大DD',   v:fmtPct(m.mdd),      cls:Math.abs(m.mdd)<10?'pos':'neg'},
+    {l:'勝率',     v:m.winRate.toFixed(0)+'%',cls:m.winRate>50?'pos':'neg'},
+    {l:'PF',       v:m.pf.toFixed(2),    cls:m.pf>1.5?'pos':m.pf>1?'neu':'neg'},
+    {l:'取引数',   v:m.numTrades,         cls:'neu'}
+  ];
+  document.getElementById('metrics_grid').innerHTML = mlist.map(function(x){
+    return '<div class="metric"><div class="lbl">'+x.l+'</div><div class="val '+x.cls+'">'+x.v+'</div></div>';
+  }).join('');
+
+  drawPriceChart(ohlcv, sigs, p, st);
+  drawEquityChart(ohlcv, res.equity, capital);
+  drawDDChart(m.dds, ohlcv);
+
+  var done = res.trades.filter(function(t){return t.pnl!==null;});
+  document.getElementById('trade_rows').innerHTML = done.length
+    ? done.map(function(t){
+        return '<tr>' +
+          '<td>'+t.id+'</td>' +
+          '<td>'+t.date+'</td>' +
+          '<td>'+(t.exit||'-')+'</td>' +
+          '<td>&#165;'+t.entry.toFixed(0)+'</td>' +
+          '<td>&#165;'+(t.ep||0).toFixed(0)+'</td>' +
+          '<td style="color:'+(t.pnl>=0?'#10b981':'#ef4444')+'">'+fmtYen(t.pnl)+'</td>' +
+          '<td style="color:'+(t.pct>=0?'#10b981':'#ef4444')+'">'+fmtPct(t.pct)+'</td>' +
+          '<td><span class="badge '+(t.pnl>=0?'b-win':'b-loss')+'">'+(t.pnl>=0?'勝':'負')+' '+t.why+'</span></td>' +
+          '</tr>';
+      }).join('')
+    : '<tr><td colspan="8" style="text-align:center;color:var(--t2)">取引なし</td></tr>';
+
+  renderTips(m, g);
+}
+
+function renderTips(m, g){
+  var tips=[];
+  if(g==='S'||g==='A') tips.push({c:'#10b981',tx:'&#x2705; <strong>優秀な成績！</strong> この設定は現在の市場に適合しています。過学習を避けるため他のシナリオでも検証してください。'});
+  if(m.sharpe<1) tips.push({c:'#ef4444',tx:'&#128202; <strong>シャープ比が低い:</strong> リスク対比リターンが不十分です。損切りを厳格にするかエントリー条件を絞りましょう。'});
+  if(Math.abs(m.mdd)>20) tips.push({c:'#f59e0b',tx:'&#9888; <strong>ドローダウン過大:</strong> 最大損失が大きすぎます。ポジションサイズを減らすか損切りラインを設定してください。'});
+  if(m.winRate<40) tips.push({c:'#3b82f6',tx:'&#127919; <strong>勝率向上のヒント:</strong> 勝率が低い場合はエントリー条件を絞り込み、より明確なシグナルのみ採用してください。'});
+  if(m.numTrades<5) tips.push({c:'#8b5cf6',tx:'&#128200; <strong>取引数が少ない:</strong> 統計的信頼性が低いです。期間を延ばすかパラメータを調整して取引機会を増やしましょう。'});
+  if(m.pf<1&&m.numTrades>0) tips.push({c:'#ef4444',tx:'&#128184; <strong>損益改善:</strong> 損失合計が利益を超えています。「AI自動最適化」でパラメータを再探索してください。'});
+  if(m.totalRet<0) tips.push({c:'#ef4444',tx:'&#128308; <strong>マイナスリターン:</strong> この市場環境では損失が出ています。別シナリオや戦略への切り替えを検討してください。'});
+  tips.push({c:'#8b5cf6',tx:'&#129516; <strong>次のステップ:</strong> 左パネルの「AI自動最適化」で遺伝的アルゴリズムを実行し、AIをさらに強化しましょう。'});
+
+  document.getElementById('ai_tips').innerHTML = tips.map(function(t){
+    return '<div class="tip" style="border-color:'+t.c+'">'+t.tx+'</div>';
+  }).join('');
+}
+
+// ── MAIN RUNNER ───────────────────────────────
+function runBacktest(overrideParams){
+  var scenario = document.getElementById('scenario').value;
+  var days     = +document.getElementById('days').value;
+  var capital  = +document.getElementById('capital').value;
+  var posSize  = +document.getElementById('pos_size').value;
+  var sl       = +document.getElementById('sl').value;
+  var tp       = +document.getElementById('tp').value;
+  var cost     = +document.getElementById('cost').value;
+  var st       = document.getElementById('strategy').value;
+  var p        = overrideParams || getParams();
+
+  var ohlcv = generateOHLCV(scenario, days);
+  var sigs  = genSignals(ohlcv, st, p);
+  var res   = backtest(ohlcv, sigs, {capital:capital,posSize:posSize,sl:sl,tp:tp,cost:cost});
+  var m     = calcMetrics(res.equity, res.trades, capital);
+  renderResults(ohlcv, sigs, res, m, p, st, capital);
+  return {ohlcv:ohlcv,sigs:sigs,res:res,m:m,p:p,st:st,capital:capital};
+}
+
+// ── GENETIC OPTIMIZER ─────────────────────────
+var PARAM_SPACES = {
+  ma:      {short:{min:3,max:25,s:1},long:{min:15,max:80,s:1}},
+  rsi:     {period:{min:7,max:21,s:1},oversold:{min:20,max:40,s:1},overbought:{min:60,max:80,s:1}},
+  macd:    {fast:{min:5,max:18,s:1},slow:{min:18,max:45,s:1},sig:{min:5,max:15,s:1}},
+  bb:      {period:{min:10,max:40,s:1},std:{min:1,max:3.5,s:.5}},
+  momentum:{lookback:{min:5,max:50,s:1},threshold:{min:1,max:12,s:1}},
+  combo:   {short:{min:3,max:20,s:1},long:{min:20,max:60,s:1},rp:{min:7,max:21,s:1},os:{min:25,max:45,s:1},ob:{min:55,max:80,s:1}}
+};
+
+function randP(space){
+  var p={};
+  for(var k in space){
+    var r=space[k];
+    var steps=Math.floor((r.max-r.min)/r.s)+1;
+    p[k]=r.min+Math.floor(Math.random()*steps)*r.s;
+  }
+  return p;
+}
+function mutateP(p, space, rate){
+  rate=rate||.35;
+  var m=Object.assign({},p);
+  for(var k in space){
+    if(Math.random()<rate){
+      var r=space[k];
+      var steps=Math.floor((r.max-r.min)/r.s)+1;
+      m[k]=r.min+Math.floor(Math.random()*steps)*r.s;
+    }
+  }
+  return m;
+}
+function crossP(a,b){
+  var c={};
+  for(var k in a) c[k]=Math.random()<.5?a[k]:b[k];
+  return c;
+}
+function fixP(p,st){
+  if((st==='ma'||st==='combo') && p.short>=p.long) p.long=p.short+Math.max(5,Math.floor(p.short*.5));
+  if(st==='macd' && p.fast>=p.slow) p.slow=p.fast+8;
+  if(st==='rsi' && p.oversold>=p.overbought) p.overbought=p.oversold+30;
+  return p;
+}
+
+async function runOptimization(){
+  var st = document.getElementById('strategy').value;
+  var space = PARAM_SPACES[st];
+  if(!space){ alert('この戦略の最適化は未対応です'); return; }
+
+  var metric  = document.getElementById('opt_metric').value;
+  var gens    = +document.getElementById('gens').value;
+  var scenario= document.getElementById('scenario').value;
+  var days    = +document.getElementById('days').value;
+  var capital = +document.getElementById('capital').value;
+  var ohlcv   = generateOHLCV(scenario, days);
+
+  document.getElementById('opt_btn').disabled = true;
+  document.getElementById('opt_prog').style.display = 'block';
+  document.getElementById('opt_out').style.display = 'none';
+  document.getElementById('opt_dot').classList.add('pulse');
+
+  var POP = 20;
+  var pop = [];
+  for(var i=0;i<POP;i++) pop.push(fixP(randP(space),st));
+  var topParams=null, topScore=-Infinity;
+
+  var eval1 = function(p){
+    var s = genSignals(ohlcv,st,p);
+    var r = backtest(ohlcv,s,{capital:capital,posSize:100,sl:3,tp:6,cost:.1});
+    var m = calcMetrics(r.equity,r.trades,capital);
+    return metric==='sharpe'?m.sharpe:metric==='return'?m.totalRet:m.calmar;
+  };
+
+  for(var g=0; g<gens; g++){
+    var scored = pop.map(function(p){ return {p:p,s:eval1(p)}; });
+    scored.sort(function(a,b){ return b.s-a.s; });
+    if(scored[0].s > topScore){ topScore=scored[0].s; topParams=Object.assign({},scored[0].p); }
+
+    var pct = Math.round((g+1)/gens*100);
+    document.getElementById('opt_bar').style.width = pct+'%';
+    document.getElementById('opt_status').textContent =
+      '世代 '+(g+1)+'/'+gens+' — ベスト: '+topScore.toFixed(3);
+
+    var elite = scored.slice(0,5).map(function(x){return x.p;});
+    var next = elite.slice();
+    while(next.length < POP){
+      var i1=Math.floor(Math.random()*5), i2=Math.floor(Math.random()*5);
+      next.push(fixP(mutateP(crossP(elite[i1],elite[i2]),space),st));
+    }
+    pop = next;
+    await new Promise(function(r){setTimeout(r,0);});
+  }
+
+  bestParams = topParams;
+  var sigs2 = genSignals(ohlcv,st,topParams);
+  var res2  = backtest(ohlcv,sigs2,{capital:capital,posSize:100,sl:3,tp:6,cost:.1});
+  var m2    = calcMetrics(res2.equity,res2.trades,capital);
+
+  document.getElementById('opt_sharpe').textContent = m2.sharpe.toFixed(3);
+  document.getElementById('opt_ret').textContent    = fmtPct(m2.totalRet);
+  document.getElementById('opt_params_txt').textContent =
+    '最適パラメータ: ' + Object.entries(topParams).map(function(e){return e[0]+'='+e[1];}).join(' | ');
+  document.getElementById('opt_out').style.display = 'block';
+  document.getElementById('opt_btn').disabled = false;
+  document.getElementById('opt_dot').classList.remove('pulse');
+  document.getElementById('opt_status').textContent = '最適化完了！ ('+gens+'世代)';
+}
+
+function applyOptParams(){
+  if(!bestParams) return;
+  document.querySelectorAll('#sparams [data-k]').forEach(function(el){
+    var k = el.dataset.k;
+    if(bestParams[k] !== undefined){
+      el.value = bestParams[k];
+      el.nextElementSibling.textContent = bestParams[k];
+    }
+  });
+  runBacktest(bestParams);
+}
+
+// ── INIT ─────────────────────────────────────
+renderStrategyParams();
+</script>
 </body>
 </html>
