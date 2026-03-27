@@ -3,514 +3,1082 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ヘルスインサイト - 血液検査AI分析アプリ</title>
+    <title>10X Insight - 10バガー銘柄ナビ</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0a0e1a;
             min-height: 100vh;
-            color: #333;
+            color: #f9fafb;
         }
 
-        .app-container {
+        .app {
             max-width: 480px;
             margin: 0 auto;
-            background: #fff;
             min-height: 100vh;
-            box-shadow: 0 0 30px rgba(0,0,0,0.2);
-            position: relative;
-            overflow-x: hidden;
+            background: #0d1117;
         }
 
+        /* Header */
         .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 20px;
-            text-align: center;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            background: #0d1117;
+            padding: 16px 20px;
+            border-bottom: 1px solid #1f2937;
+            position: sticky;
+            top: 0;
+            z-index: 100;
         }
 
-        .header h1 {
-            font-size: 24px;
-            font-weight: 600;
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
-        .deployment-status {
-            background: #4caf50;
-            color: white;
-            padding: 10px;
-            text-align: center;
-            font-size: 14px;
+        .logo {
+            font-size: 22px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #f59e0b, #fbbf24);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
         }
 
-        .deployment-status.error {
-            background: #f44336;
+        .logo-sub {
+            font-size: 11px;
+            color: #4b5563;
+            font-weight: 400;
+            -webkit-text-fill-color: #4b5563;
         }
 
-        .upload-section {
-            text-align: center;
-            padding: 40px 20px;
+        .date-badge {
+            background: #1f2937;
+            color: #9ca3af;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
         }
 
-        .upload-area {
-            border: 2px dashed #667eea;
-            border-radius: 12px;
-            padding: 40px 20px;
-            margin: 20px 0;
-            background: #f8f9fa;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-
-        .upload-area:hover {
-            background: #e8eaf6;
-            transform: scale(1.02);
-        }
-
-        .upload-icon {
-            font-size: 48px;
-            color: #667eea;
-            margin-bottom: 10px;
-        }
-
-        #fileInput {
-            display: none;
-        }
-
-        .questionnaire {
-            display: none;
-            background: #f8f9fa;
-            border-radius: 12px;
-            padding: 20px;
-            margin: 20px;
-        }
-
-        .question-item {
-            margin: 20px 0;
-        }
-
-        .question-item label {
-            display: block;
-            margin-bottom: 10px;
-            font-weight: 600;
-            color: #333;
-        }
-
-        .slider-container {
+        /* Today banner */
+        .today-banner {
+            background: linear-gradient(135deg, rgba(245,158,11,0.1), rgba(99,102,241,0.1));
+            border-bottom: 1px solid rgba(245,158,11,0.2);
+            padding: 10px 20px;
             display: flex;
             align-items: center;
             gap: 10px;
         }
 
-        .slider {
-            flex: 1;
-            -webkit-appearance: none;
-            height: 6px;
-            border-radius: 3px;
-            background: #e0e0e0;
-            outline: none;
+        .today-banner-text {
+            font-size: 13px;
+            color: #9ca3af;
         }
 
-        .slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #667eea;
-            cursor: pointer;
+        .today-banner-text strong {
+            color: #f59e0b;
         }
 
-        .slider-value {
-            min-width: 30px;
-            text-align: center;
-            font-weight: 600;
-            color: #667eea;
+        /* Industry navigation */
+        .industry-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 20px;
+            background: #111827;
+            border-bottom: 1px solid #1f2937;
         }
 
-        .analyzing {
-            display: none;
-            text-align: center;
-            padding: 40px;
-        }
-
-        .spinner {
-            width: 50px;
-            height: 50px;
-            border: 5px solid #f3f3f3;
-            border-top: 5px solid #667eea;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 20px;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        .results {
-            display: none;
-            padding: 20px;
-        }
-
-        .overall-score {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-radius: 12px;
-            padding: 30px;
-            text-align: center;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-        }
-
-        .score-grade {
-            font-size: 48px;
-            font-weight: bold;
-            margin: 10px 0;
-        }
-
-        .action-btn {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
+        .nav-btn {
+            background: #1f2937;
             border: none;
-            padding: 15px 30px;
-            border-radius: 25px;
-            font-size: 16px;
-            font-weight: 600;
+            color: #f9fafb;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-size: 20px;
             cursor: pointer;
-            width: 100%;
-            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+            line-height: 1;
+        }
+
+        .nav-btn:hover { background: #374151; }
+
+        .industry-indicator {
+            text-align: center;
+            flex: 1;
+        }
+
+        .nav-counter {
+            font-size: 13px;
+            color: #9ca3af;
+            margin-bottom: 6px;
+        }
+
+        .industry-dots {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #374151;
             transition: all 0.3s;
         }
 
-        .action-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        .dot.active {
+            background: #f59e0b;
+            width: 18px;
+            border-radius: 3px;
         }
+
+        /* Industry hero */
+        .industry-hero {
+            padding: 24px 20px 20px;
+            border-bottom: 1px solid #1f2937;
+        }
+
+        .industry-tag {
+            display: inline-block;
+            background: rgba(245, 158, 11, 0.12);
+            color: #f59e0b;
+            border: 1px solid rgba(245, 158, 11, 0.25);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .industry-title {
+            font-size: 26px;
+            font-weight: 800;
+            color: #f9fafb;
+            line-height: 1.2;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .industry-tagline {
+            color: #9ca3af;
+            font-size: 14px;
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .growth-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(34, 197, 94, 0.08);
+            color: #22c55e;
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 14px;
+        }
+
+        .thesis-card {
+            background: #1a1f2e;
+            border-radius: 12px;
+            padding: 14px;
+            border: 1px solid #1f2937;
+        }
+
+        .thesis-title {
+            color: #818cf8;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .thesis-text {
+            color: #d1d5db;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        /* Catalysts */
+        .industry-catalysts {
+            padding: 20px;
+            border-bottom: 1px solid #1f2937;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #f9fafb;
+            margin-bottom: 12px;
+        }
+
+        .catalyst-card {
+            background: #1a1f2e;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 8px;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .catalyst-num {
+            background: rgba(99, 102, 241, 0.2);
+            color: #818cf8;
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .catalyst-content h4 {
+            color: #e5e7eb;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .catalyst-content p {
+            color: #6b7280;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        /* Stock cards */
+        .stocks-section {
+            padding: 20px;
+        }
+
+        .stocks-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .stock-count {
+            color: #6b7280;
+            font-size: 12px;
+        }
+
+        .stock-card {
+            background: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            transition: all 0.25s;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stock-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #f59e0b, #6366f1);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .stock-card.featured {
+            border-color: rgba(245, 158, 11, 0.3);
+            background: linear-gradient(160deg, #161207 0%, #111827 60%);
+        }
+
+        .stock-card.featured::before { opacity: 1; }
+        .stock-card:hover { border-color: #374151; transform: translateY(-1px); }
+
+        .featured-badge {
+            position: absolute;
+            top: 12px; right: 12px;
+            background: #f59e0b;
+            color: #0a0e1a;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .stock-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .stock-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: #1f2937;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .stock-name {
+            color: #f9fafb;
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .stock-ticker {
+            color: #f59e0b;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: 'Courier New', monospace;
+            margin-top: 2px;
+        }
+
+        .potential-badge {
+            background: rgba(245, 158, 11, 0.12);
+            color: #f59e0b;
+            border: 1px solid rgba(245, 158, 11, 0.25);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .stock-description {
+            color: #d1d5db;
+            font-size: 13px;
+            line-height: 1.55;
+            margin-bottom: 8px;
+        }
+
+        .expand-hint {
+            text-align: center;
+            color: #374151;
+            font-size: 11px;
+            padding-top: 4px;
+        }
+
+        /* Expanded detail */
+        .stock-detail {
+            display: none;
+            border-top: 1px solid #1f2937;
+            margin-top: 10px;
+            padding-top: 12px;
+        }
+
+        .stock-card.expanded .stock-detail { display: block; }
+        .stock-card.expanded .expand-hint { display: none; }
+
+        .detail-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #4b5563;
+            margin-bottom: 6px;
+        }
+
+        .catalyst-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 12px;
+        }
+
+        .catalyst-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 7px;
+            color: #d1d5db;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .catalyst-item::before {
+            content: '▸';
+            color: #22c55e;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .risk-box {
+            background: rgba(239, 68, 68, 0.05);
+            border-left: 3px solid #ef4444;
+            padding: 8px 10px;
+            border-radius: 0 6px 6px 0;
+            color: #fca5a5;
+            font-size: 12px;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .tag {
+            background: #1f2937;
+            color: #6b7280;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+        }
+
+        /* Disclaimer */
+        .disclaimer {
+            margin: 16px 20px;
+            background: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 12px;
+            padding: 14px;
+        }
+
+        .disclaimer-title {
+            color: #4b5563;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .disclaimer-text {
+            color: #374151;
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
+        /* Animation */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-in {
+            animation: fadeInUp 0.35s ease forwards;
+        }
+
+        /* Scroll to top */
+        .spacer { height: 24px; }
     </style>
 </head>
 <body>
-    <div class="app-container">
+    <div class="app">
         <div class="header">
-            <h1>🧬 ヘルスインサイト</h1>
-            <p style="font-size: 12px; margin-top: 5px; opacity: 0.9;">血液検査AI分析アプリ</p>
-        </div>
-
-        <div class="deployment-status" id="deploymentStatus">
-            ⚡ ローカル環境で実行中
-        </div>
-
-        <div class="upload-section">
-            <h2 style="margin-bottom: 20px; color: #333;">血液検査結果をアップロード</h2>
-            <div class="upload-area" onclick="document.getElementById('fileInput').click()">
-                <div class="upload-icon">📸</div>
-                <p style="color: #667eea; font-weight: 600;">クリックして写真を選択</p>
-                <p style="color: #999; font-size: 14px; margin-top: 10px;">JPG、PNG対応（最大10MB）</p>
-            </div>
-            <input type="file" id="fileInput" accept="image/*" onchange="handleFileUpload(event)">
-        </div>
-
-        <div class="questionnaire" id="questionnaire">
-            <h3 style="margin-bottom: 20px; color: #333;">体調について教えてください</h3>
-            
-            <div class="question-item">
-                <label>疲労感（10が最も疲れている）</label>
-                <div class="slider-container">
-                    <input type="range" class="slider" id="fatigue" min="1" max="10" value="5" oninput="updateSliderValue('fatigue')">
-                    <span class="slider-value" id="fatigue-value">5</span>
+            <div class="header-top">
+                <div>
+                    <div class="logo">10X Insight</div>
+                    <div class="logo-sub">10バガー候補 毎日更新</div>
                 </div>
+                <div class="date-badge" id="dateBadge"></div>
             </div>
-
-            <div class="question-item">
-                <label>集中力（10が最も集中できている）</label>
-                <div class="slider-container">
-                    <input type="range" class="slider" id="concentration" min="1" max="10" value="5" oninput="updateSliderValue('concentration')">
-                    <span class="slider-value" id="concentration-value">5</span>
-                </div>
-            </div>
-
-            <div class="question-item">
-                <label>睡眠の質（10が最も良い）</label>
-                <div class="slider-container">
-                    <input type="range" class="slider" id="sleep" min="1" max="10" value="5" oninput="updateSliderValue('sleep')">
-                    <span class="slider-value" id="sleep-value">5</span>
-                </div>
-            </div>
-
-            <div class="question-item">
-                <label>ストレス（10が最も高い）</label>
-                <div class="slider-container">
-                    <input type="range" class="slider" id="stress" min="1" max="10" value="5" oninput="updateSliderValue('stress')">
-                    <span class="slider-value" id="stress-value">5</span>
-                </div>
-            </div>
-
-            <button class="action-btn" onclick="startAnalysis()">分析を開始</button>
         </div>
 
-        <div class="analyzing" id="analyzing">
-            <div class="spinner"></div>
-            <h3 style="color: #333;">AI分析中...</h3>
-            <p style="color: #666; font-size: 14px;">分子栄養学の観点から分析しています</p>
+        <div class="today-banner">
+            <span style="font-size:18px">📅</span>
+            <div class="today-banner-text">
+                今日のフォーカス: <strong id="todayIndustryName"></strong>
+            </div>
         </div>
 
-        <div class="results" id="results"></div>
+        <div class="industry-nav">
+            <button class="nav-btn" onclick="navigate(-1)">‹</button>
+            <div class="industry-indicator">
+                <div class="nav-counter" id="navCounter"></div>
+                <div class="industry-dots" id="industryDots"></div>
+            </div>
+            <button class="nav-btn" onclick="navigate(1)">›</button>
+        </div>
+
+        <div id="mainContent"></div>
+
+        <div class="disclaimer">
+            <div class="disclaimer-title">⚠️ 免責事項</div>
+            <div class="disclaimer-text">
+                このアプリの情報は教育・エンターテインメント目的であり、投資助言ではありません。株式投資には元本割れのリスクがあります。実際の投資判断はご自身の責任において十分な調査のうえ行ってください。
+            </div>
+        </div>
+        <div class="spacer"></div>
     </div>
 
     <script>
-        let currentFile = null;
-        let userHealthData = {};
-
-        function handleFileUpload(event) {
-            const file = event.target.files[0];
-            if (file) {
-                if (file.size > 10 * 1024 * 1024) {
-                    alert('ファイルサイズが大きすぎます（10MB以下）');
-                    return;
+    const industries = [
+        {
+            id: 'ai',
+            name: 'AI・生成AI',
+            icon: '🤖',
+            tagline: 'すべての産業を飲み込む知能革命',
+            growth: '2030年市場規模 前年比15倍以上へ',
+            thesis: '生成AIはインターネット登場以来最大のパラダイムシフト。クラウド・ソフトウェア・半導体・ロボティクスまで、あらゆる分野のインフラとなる。GPUクラスターへの設備投資は2025年だけで世界$300B超。',
+            catalysts: [
+                { title: 'AGIへの接近', desc: 'OpenAI・Google・Anthropicが競争加速、突破的な能力向上が継続' },
+                { title: 'AI Agent革命', desc: '単なるチャットから自律タスク実行へ、エンタープライズ採用が急拡大' },
+                { title: 'データセンター爆発的増設', desc: 'MS・Google・Amazonが数兆円単位の設備投資を相次いで発表' }
+            ],
+            stocks: [
+                {
+                    ticker: 'NVDA', name: 'エヌビディア', icon: '💚', potential: '3-5x', featured: true,
+                    description: 'AIの電力会社。H100/H200 GPUはAIトレーニングの事実上の標準。CUDAエコシステムで競合を10年以上リード。',
+                    catalysts: ['Blackwellアーキテクチャで性能5倍向上', 'データセンター売上が全体の8割超', 'ソフトウェア（CUDA）の参入障壁が極めて高い'],
+                    risk: '中国輸出規制・AMDとの競争激化・バリュエーションの高さ',
+                    tags: ['大型株', 'AI半導体', 'データセンター']
+                },
+                {
+                    ticker: 'PLTR', name: 'パランティア', icon: '🔮', potential: '5-10x', featured: false,
+                    description: '政府・企業向けAIオペレーティングシステム「AIP」が急成長。米軍・CIA・FBIからの信頼が厚い参入障壁。',
+                    catalysts: ['AIPが商用市場で爆発的採用', '米国防衛予算拡大の直接受益', 'GAAP黒字化達成済み'],
+                    risk: '政府依存度が高い・成長鈍化リスク・バリュエーション高',
+                    tags: ['中型株', '政府AI', 'データ分析']
+                },
+                {
+                    ticker: 'AI', name: 'C3.ai', icon: '🧠', potential: '10x+', featured: false,
+                    description: 'エンタープライズAIアプリケーション専業。製造・エネルギー・金融向けに特化したAIソリューションを展開中。',
+                    catalysts: ['生成AIへのピボット成功', '大手パートナーとのエコシステム拡大', 'エネルギー・防衛分野での契約増加'],
+                    risk: '赤字継続・競合激化・顧客獲得コスト高',
+                    tags: ['小型株', 'エンタープライズAI', 'ハイリスク']
+                },
+                {
+                    ticker: 'META', name: 'メタ・プラットフォームズ', icon: '👥', potential: '3-7x', featured: false,
+                    description: 'Llama（オープンソースLLM）で業界標準を狙う。30億人のユーザーベースにAIを組み込み、広告効率を劇的向上。',
+                    catalysts: ['広告AIによる収益効率化が継続', 'Ray-Ban AI GlassesでAR普及', 'AGI開発への巨額投資'],
+                    risk: 'プライバシー規制・反トラスト・メタバース投資回収',
+                    tags: ['大型株', 'ソーシャルAI', 'AR/VR']
+                },
+                {
+                    ticker: 'MSFT', name: 'マイクロソフト', icon: '🪟', potential: '2-4x', featured: false,
+                    description: 'OpenAIへの巨額投資でAI競争の主役。Copilotを全製品に組み込み、Azureクラウドの成長を加速。',
+                    catalysts: ['Copilot for M365の有料移行加速', 'AzureのAIワークロード急増', 'GitHub Copilotで開発者エコシステム掌握'],
+                    risk: 'OpenAI依存・Google/Amazon対抗・バリュエーション',
+                    tags: ['超大型株', 'クラウドAI', 'ディフェンシブ']
                 }
-                currentFile = file;
-                document.querySelector('.upload-section').style.display = 'none';
-                document.getElementById('questionnaire').style.display = 'block';
-            }
+            ]
+        },
+        {
+            id: 'fusion',
+            name: '核融合・次世代原子力',
+            icon: '⚛️',
+            tagline: '無限のクリーンエネルギーが現実になる',
+            growth: '核融合市場 2035年に$40B超へ',
+            thesis: 'AIデータセンターの電力需要爆発で、クリーンな24時間発電が不可欠に。SMR（小型原子炉）は2030年代に量産化が本格化。核融合は2030年代後半の商業化が視野に入ってきた。',
+            catalysts: [
+                { title: 'AI電力危機', desc: 'データセンターの電力需要が2030年までに3倍予測、原子力への注目が急上昇' },
+                { title: 'SMR量産化', desc: 'NuScale・Okloが規制承認を取得、2030年代前半から稼働開始' },
+                { title: '民間核融合の進展', desc: 'Commonwealth FusionのSPARC、2027年の点火実証へ向け加速' }
+            ],
+            stocks: [
+                {
+                    ticker: 'OKLO', name: 'オクロ', icon: '☢️', potential: '10x+', featured: true,
+                    description: 'Sam Altman（OpenAI CEO）が会長を務める次世代小型高速炉メーカー。Aurora炉は廃核燃料を再利用可能。',
+                    catalysts: ['NRC（米原子力規制委員会）ライセンス取得へ', 'Microsoftなどデータセンター向け電力供給契約', '廃核燃料リサイクルで燃料コスト革命'],
+                    risk: '未実証技術・規制リスク・商業化まで数年必要',
+                    tags: ['小型株', 'SMR', 'ハイリスク高リターン']
+                },
+                {
+                    ticker: 'CCJ', name: 'カメコ', icon: '⛏️', potential: '3-5x', featured: false,
+                    description: '世界最大のウラン生産者。原子力発電所増設で需要急増するウランのピュアプレイ投資先。',
+                    catalysts: ['原子力ルネサンスでウラン需要拡大', '長期供給契約でキャッシュフロー安定', 'カザフスタン供給制限で価格高止まり'],
+                    risk: 'ウラン価格の変動・政治リスク・採掘コスト',
+                    tags: ['中型株', 'ウラン', 'コモディティ']
+                },
+                {
+                    ticker: 'CEG', name: 'コンステレーション・エナジー', icon: '💡', potential: '3-5x', featured: false,
+                    description: '米国最大の原子力発電会社。スリーマイル島をMicrosoftに20年間供給する契約で再注目。',
+                    catalysts: ['Big TechのAI電力需要で長期PPA契約急増', 'クリーンエネルギー税額控除の恩恵', '既存原発の再稼働・運転延長'],
+                    risk: '既存炉の老朽化・規制コスト・電力価格下落',
+                    tags: ['大型株', '原子力発電', 'ディフェンシブ']
+                },
+                {
+                    ticker: 'SMR', name: 'NuScaleパワー', icon: '🏭', potential: '10x+', featured: false,
+                    description: '世界初のNRC認証を受けたSMR設計会社。VOYGR SMRシステムで分散型原子力発電を実現。',
+                    catalysts: ['米国・欧州・ポーランド等での建設プロジェクト', 'NRC設計認証取得済みの先行優位', 'Carbon-free電力の需要急増'],
+                    risk: '初期プロジェクトのキャンセル経験・資金調達・コスト超過',
+                    tags: ['小型株', 'SMR', 'ハイリスク']
+                },
+                {
+                    ticker: 'BWXT', name: 'BWXテクノロジーズ', icon: '🔧', potential: '3-5x', featured: false,
+                    description: '米国防衛・民間向け核燃料・原子力部品の製造大手。海軍原子炉燃料の独占的サプライヤー。',
+                    catalysts: ['米海軍の原子力潜水艦・空母建造拡大', 'SMR向け部品製造への展開', 'NASA月面原子力電源プロジェクト'],
+                    risk: '政府契約依存・核燃料輸送規制・技術者不足',
+                    tags: ['中型株', '防衛・原子力', '安定成長']
+                }
+            ]
+        },
+        {
+            id: 'quantum',
+            name: '量子コンピューティング',
+            icon: '⚡',
+            tagline: '古典的コンピュータでは解けない問題を解く',
+            growth: '2030年市場規模 $450B予測',
+            thesis: '薬物設計・材料科学・最適化・暗号化の分野で古典的コンピュータを圧倒的に凌駕。量子アドバンテージの実用化が始まっており、投資家の注目が急上昇中。',
+            catalysts: [
+                { title: '「量子超越性」の実用化', desc: 'GoogleのWillowチップが古典コンピュータの10の25乗倍速の計算を達成' },
+                { title: '製薬・材料科学への応用', desc: '分子シミュレーションで新薬開発期間を数十年から数年へ短縮' },
+                { title: '国家量子戦略', desc: '米・中・EU・日本が量子覇権を国家戦略として数兆円投資' }
+            ],
+            stocks: [
+                {
+                    ticker: 'IONQ', name: 'アイオンQ', icon: '⚛️', potential: '10x+', featured: true,
+                    description: 'イオントラップ方式の量子コンピュータ専業。エラー率が業界最低水準で、クラウド経由で商業利用可能。',
+                    catalysts: ['米空軍・Amazon・Microsoftとの契約拡大', '量子ネットワーキング分野へ参入', '2025年のAriaチップで性能大幅向上'],
+                    risk: '赤字継続・競合激化（IBM・Google）・実用化遅延',
+                    tags: ['小型株', 'ピュアプレイ', 'ハイリスク']
+                },
+                {
+                    ticker: 'RGTI', name: 'リゲッティ・コンピューティング', icon: '🔬', potential: '10x+', featured: false,
+                    description: '超電導量子ビット方式。クラウド量子コンピューティングの先駆者で、政府・研究機関・企業に提供。',
+                    catalysts: ['Ankaa量子プロセッサーで性能向上', 'DARPA・DOE等の政府契約獲得', 'QCS（Quantum Cloud Services）の商用展開'],
+                    risk: '資金調達リスク・競合優位の維持・商用化タイムライン不確実',
+                    tags: ['超小型株', '量子クラウド', '超ハイリスク']
+                },
+                {
+                    ticker: 'QUBT', name: 'クアンタム・コンピューティング', icon: '💻', potential: '10x+', featured: false,
+                    description: 'フォトニクス（光子）ベースの量子センシング・量子コンピューティング。温室環境不要で実用的。',
+                    catalysts: ['室温動作の量子センサーで差別化', '衛星通信・石油ガス探査での実績', 'フォトニクス方式の技術優位性'],
+                    risk: '非常に小さい企業・競合技術との比較・赤字継続',
+                    tags: ['マイクロキャップ', 'フォトニクス', '超ハイリスク']
+                },
+                {
+                    ticker: 'IBM', name: 'IBM', icon: '🔵', potential: '2-4x', featured: false,
+                    description: '量子コンピューティングの老舗。Qiskit（量子SDK）は業界標準。Heron量子プロセッサーで性能向上中。',
+                    catalysts: ['1000量子ビット超の達成', 'Qiskitエコシステムで開発者囲い込み', 'AI+量子の統合ソリューション'],
+                    risk: '量子は副業的位置づけ・成長鈍化・競合多数',
+                    tags: ['大型株', '安定', '量子一部']
+                }
+            ]
+        },
+        {
+            id: 'space',
+            name: '宇宙・衛星産業',
+            icon: '🚀',
+            tagline: '宇宙が新しい経済フロンティアになる',
+            growth: '2035年市場規模 $1T超（Morgan Stanley予測）',
+            thesis: 'SpaceXが切り開いたロケット再利用技術で打ち上げコストが100分の1に。衛星コンステレーション・月面開発・宇宙旅行と市場が爆発的拡大。',
+            catalysts: [
+                { title: 'スターリンク効果', desc: 'SpaceXのスターリンクで衛星ブロードバンドが世界標準、後続企業も急成長' },
+                { title: 'アルテミス計画', desc: 'NASAの月面基地プロジェクトが民間企業の月ビジネスを開拓' },
+                { title: '軍事宇宙需要', desc: '衛星情報・通信への安全保障投資が急増' }
+            ],
+            stocks: [
+                {
+                    ticker: 'RKLB', name: 'ロケットラボ', icon: '🚀', potential: '10x+', featured: true,
+                    description: '小型ロケット「エレクトロン」で打ち上げ成功率業界最高水準。中型ロケット「ニュートロン」でSpaceXに挑戦。',
+                    catalysts: ['Neutron中型ロケットの開発完了（2026年目標）', '宇宙船・衛星バス等の垂直統合戦略', 'DODとNASAの長期契約'],
+                    risk: 'Neutron開発遅延・SpaceXとの競合・資金調達',
+                    tags: ['中型株', 'ロケット', 'Neutron期待']
+                },
+                {
+                    ticker: 'ASTS', name: 'ASTスペースモバイル', icon: '📡', potential: '10x+', featured: false,
+                    description: '既存のスマートフォンに直接つながる衛星ブロードバンドを構築中。AT&T・Vodafone・楽天と提携済み。',
+                    catalysts: ['BlueBird衛星コンステレーションの展開', 'AT&T・Vodafoneとの商用サービス開始', '70億人の「つながれない」人々への展開可能性'],
+                    risk: '衛星技術リスク・打ち上げ遅延・資金調達・競合（スターリンク）',
+                    tags: ['小型株', '衛星通信', 'ハイリスク']
+                },
+                {
+                    ticker: 'LUNR', name: 'Intuitive Machines', icon: '🌙', potential: '5-15x', featured: false,
+                    description: 'NASAの月面着陸船プロバイダー。IM-1ミッション成功で月面着陸の米国民間初を達成。',
+                    catalysts: ['NASA CLPS（月面輸送サービス）契約の継続', '月面通信インフラ（LunaNet）の構築', 'アルテミス計画での継続的受注'],
+                    risk: 'ミッション失敗リスク・NASA予算削減・技術的困難',
+                    tags: ['マイクロキャップ', '月面', '超ハイリスク']
+                },
+                {
+                    ticker: 'KTOS', name: 'クラトス・ディフェンス', icon: '🛡️', potential: '3-7x', featured: false,
+                    description: '軍事用無人機・宇宙インフラ・衛星通信を手がける防衛テック企業。米国防需要のど真ん中。',
+                    catalysts: ['Valkyrie無人ステルス機の量産化', '宇宙・サイバー防衛予算の拡大', '対ドローン（C-UAS）市場の急成長'],
+                    risk: '政府契約依存・技術開発遅延・予算変動',
+                    tags: ['中型株', '宇宙防衛', '安定成長']
+                }
+            ]
+        },
+        {
+            id: 'biotech',
+            name: 'バイオテック・遺伝子編集',
+            icon: '🧬',
+            tagline: '遺伝子コードを書き換え、疾患を根治する',
+            growth: '遺伝子治療市場 2030年に$20B超へ',
+            thesis: 'CRISPR・塩基編集・AI創薬の融合が、これまで「治せない」とされた疾患の根治を可能にしつつある。一度の治療で永続的効果をもたらす遺伝子治療の実用化が始まった。',
+            catalysts: [
+                { title: 'CRISPR治療の承認加速', desc: 'CasgeviがFDA承認取得（2023）、遺伝子編集治療の時代が幕開け' },
+                { title: 'AI創薬の革命', desc: 'AlphaFold3が全タンパク質構造を予測、創薬プロセスが100倍高速化' },
+                { title: '次世代パイプライン', desc: '長寿・肥満・アルツハイマー等の大型疾患で突破口が開きつつある' }
+            ],
+            stocks: [
+                {
+                    ticker: 'RXRX', name: 'リカーション・ファーマシューティカルズ', icon: '🤖', potential: '10x+', featured: true,
+                    description: 'AIと細胞生物学を融合させた創薬プラットフォーム。NVIDIAが出資。薬候補の発見を100倍高速化。',
+                    catalysts: ['NVIDIAとの戦略的提携でAI創薬をリード', '複数の希少疾患パイプラインが臨床試験中', 'Cyclica合併でAI創薬プラットフォーム強化'],
+                    risk: '臨床試験失敗リスク・赤字継続・競合AI創薬企業',
+                    tags: ['中型株', 'AI創薬', 'NVIDIA投資先']
+                },
+                {
+                    ticker: 'CRSP', name: 'CRISPR Therapeutics', icon: '✂️', potential: '5-10x', featured: false,
+                    description: 'CRISPR技術の先駆者。Casgeviで世界初の遺伝子編集治療承認。鎌状赤血球病・β-サラセミアを根治。',
+                    catalysts: ['Casgeviの商業化加速（$2.2M/患者）', 'CAR-T細胞療法パイプラインの進展', 'in vivo（体内）CRISPR治療の開発'],
+                    risk: '治療コストが極めて高い・保険適用問題・競合',
+                    tags: ['中型株', 'CRISPR', '承認済み治療']
+                },
+                {
+                    ticker: 'BEAM', name: 'ビーム・セラピューティクス', icon: '🔬', potential: '10x+', featured: false,
+                    description: '塩基編集（Base Editing）という次世代CRISPR技術のパイオニア。より精密・安全な遺伝子修正が可能。',
+                    catalysts: ['塩基編集の精度がCRISPRより高く安全性優位', '鎌状赤血球・血液疾患の臨床試験進行中', 'メガファーマとのライセンス契約拡大'],
+                    risk: '初期臨床試験段階・資金調達・競合との比較',
+                    tags: ['小型株', '塩基編集', 'ハイリスク']
+                },
+                {
+                    ticker: 'PACB', name: 'パシフィック・バイオサイエンシズ', icon: '🧪', potential: '10x+', featured: false,
+                    description: '長鎖DNAシーケンシングの最高精度技術。Revio（次世代シーケンサー）の採用が急拡大中。',
+                    catalysts: ['Revioの急速な採用拡大', 'がんゲノム医療での活用', 'AI創薬プラットフォームとの統合'],
+                    risk: '赤字継続・Illuminaとの競合・資金調達',
+                    tags: ['小型株', 'ゲノム', '独立再出発']
+                }
+            ]
+        },
+        {
+            id: 'robotics',
+            name: 'ヒューマノイドロボット',
+            icon: '🦾',
+            tagline: '労働力不足を解決する鉄の同僚',
+            growth: '2035年市場規模 $38B（Goldman Sachs予測）',
+            thesis: '少子高齢化・労働力不足がグローバル課題に。AIの進歩でヒューマノイドロボットが「使えるレベル」へ到達しつつある。Teslaのオプティマスが2025年に工場投入、業界に火をつけた。',
+            catalysts: [
+                { title: 'Tesla Optimusの量産化', desc: '2025年に数千台、2026年に数万台の製造目標。工場作業者としての実証開始' },
+                { title: '基盤モデルのロボット適用', desc: 'GPT-4レベルのAIをロボット制御に応用、汎用動作の習得が加速' },
+                { title: '人手不足の深刻化', desc: '日本・韓国・欧米で製造・物流・介護の人手不足が危機的水準に' }
+            ],
+            stocks: [
+                {
+                    ticker: 'TSLA', name: 'テスラ', icon: '⚡', potential: '5-10x', featured: true,
+                    description: 'EV+エネルギー+FSD+ロボタクシー+Optimus。イーロン・マスクはOptimusが「最も価値ある製品」と宣言。',
+                    catalysts: ['Optimus（人型ロボット）の2025年量産化', 'ロボタクシーサービスの商用展開', 'FSD完全自律走行の実現'],
+                    risk: 'EV競争激化・バリュエーション高・実行リスク',
+                    tags: ['大型株', 'EV+ロボット', 'イーロン銘柄']
+                },
+                {
+                    ticker: 'ABB', name: 'ABB', icon: '🏭', potential: '3-5x', featured: false,
+                    description: 'スイス・スウェーデンの産業用ロボット・電気設備の世界大手。製造業の自動化需要を長年支える巨人。',
+                    catalysts: ['製造業のリショアリング（製造回帰）需要', '協働ロボット（コボット）市場の拡大', 'データセンター向け電気インフラ'],
+                    risk: '景気サイクルへの依存・中国競合・為替リスク',
+                    tags: ['大型株', '産業用ロボット', 'ディフェンシブ']
+                },
+                {
+                    ticker: 'JOBY', name: 'ジョビー・アビエーション', icon: '🚁', potential: '10x+', featured: false,
+                    description: 'eVTOL（電動垂直離着陸機）のエアタクシー。Toyota・Delta航空が出資。FAA認証取得が近づく。',
+                    catalysts: ['FAA型式証明の取得（2025年目標）', 'Delta航空との提携で空港-市内直行便', '軍事用途（USAF）での収益化'],
+                    risk: '認証遅延・製造スケールアップ・競合（Archer等）',
+                    tags: ['小型株', 'eVTOL', 'ハイリスク']
+                },
+                {
+                    ticker: 'AUR', name: 'Aurora Innovation', icon: '🚛', potential: '5-15x', featured: false,
+                    description: '自律トラック（Level 4）のソフトウェアプラットフォーム。FedEx・Wernerと商用展開開始済み。',
+                    catalysts: ['米国長距離トラック輸送での商業運行開始', 'Toyota・Uber ATG出身の技術者チーム', '長距離トラックの人材不足問題の解決'],
+                    risk: '赤字継続・自律走行の安全性・規制承認',
+                    tags: ['小型株', '自律トラック', 'ハイリスク']
+                }
+            ]
+        },
+        {
+            id: 'cybersecurity',
+            name: 'サイバーセキュリティ',
+            icon: '🔐',
+            tagline: 'AI時代の新しい戦場を守る',
+            growth: '2030年市場規模 $657B予測',
+            thesis: 'AI・クラウド・IoTの普及でサイバー攻撃が高度化・巧妙化。国家支援型ハッカーによる攻撃も増加。セキュリティは後回しにできない「インフラ投資」へ変わった。',
+            catalysts: [
+                { title: 'AI生成攻撃の脅威', desc: 'AIを使ったフィッシング・マルウェアで攻撃コストが激減、防衛需要急増' },
+                { title: '規制強化', desc: 'SEC・EU（NIS2指令）による情報開示義務化でセキュリティ投資が義務化' },
+                { title: 'ランサムウェア被害の拡大', desc: '年間被害額$265B（2031年予測）、企業・政府機関の需要が不可避' }
+            ],
+            stocks: [
+                {
+                    ticker: 'CRWD', name: 'クラウドストライク', icon: '🦅', potential: '5-10x', featured: true,
+                    description: 'クラウドネイティブなEDR（エンドポイント検知）のリーダー。AIによるリアルタイム脅威検知で市場シェアを拡大。',
+                    catalysts: ['Falcon Platformの1社集約効果（コスト削減提案）', 'AI・SOCの自動化で競合との差を拡大', 'ARR（年間経常収益）の急成長'],
+                    risk: '2024年7月の大規模障害による信頼低下・競合PANW・バリュエーション',
+                    tags: ['大型株', 'EDR', 'クラウドセキュリティ']
+                },
+                {
+                    ticker: 'PANW', name: 'パロアルトネットワークス', icon: '🔥', potential: '3-7x', featured: false,
+                    description: 'ネットワークセキュリティの巨人。プラットフォーム統合戦略で顧客のセキュリティスタックを一本化。',
+                    catalysts: ['「プラットフォーム化」戦略で競合製品を置き換え', 'Prisma Cloud・XSOARでのAI統合', 'NGS（次世代）収益の拡大'],
+                    risk: '成長鈍化懸念・「無料期間」戦略の収益化遅れ',
+                    tags: ['大型株', 'ネットワーク', '統合プラットフォーム']
+                },
+                {
+                    ticker: 'S', name: 'センチネルワン', icon: '👁️', potential: '5-10x', featured: false,
+                    description: 'AIネイティブのセキュリティプラットフォーム。CRWD障害の代替として採用増。「Purple AI」が強み。',
+                    catalysts: ['CrowdStrike障害後の受注増加', 'Purple AI（AIセキュリティアシスタント）', 'Singularity Data Lakeの成長'],
+                    risk: '赤字継続・CRWDとの激しい競争',
+                    tags: ['中型株', 'AIネイティブ', 'CRWD対抗']
+                },
+                {
+                    ticker: 'CYBR', name: 'サイバーアーク', icon: '🗝️', potential: '3-7x', featured: false,
+                    description: 'PAM（特権アクセス管理）の世界的リーダー。アイデンティティ攻撃が最多な現在、最重要セキュリティカテゴリ。',
+                    catalysts: ['クラウド・AI環境での特権ID管理需要急増', 'Venafi（機械ID管理）買収で市場拡大', 'ゼロトラスト戦略の必須コンポーネント'],
+                    risk: 'バリュエーション高・競合（BeyondTrust等）',
+                    tags: ['中型株', 'アイデンティティ', '黒字成長']
+                }
+            ]
+        },
+        {
+            id: 'cleanenergy',
+            name: 'クリーンエネルギー',
+            icon: '☀️',
+            tagline: 'エネルギー転換の主役は民間企業',
+            growth: '再エネ投資 2030年に年$1.3T超へ',
+            thesis: '太陽光・風力のコスト低下が化石燃料を下回り、経済合理性だけでクリーンエネルギーが選ばれる時代。AIデータセンターの電力需要がクリーンエネルギーの最大顧客に。',
+            catalysts: [
+                { title: 'AI電力需要', desc: 'MicrosoftやGoogleがカーボンニュートラル義務からクリーン電力を大量購入' },
+                { title: '太陽光コスト革命', desc: '太陽光発電コストが2010年比99%下落、最も安い電源に' },
+                { title: 'IRAの継続効果', desc: 'インフレ削減法（IRA）による税制優遇が投資を長期加速' }
+            ],
+            stocks: [
+                {
+                    ticker: 'FSLR', name: 'ファースト・ソーラー', icon: '🌞', potential: '3-7x', featured: true,
+                    description: '米国最大の太陽光パネルメーカー。中国製品に依存しない独自のCdTe薄膜技術で差別化。',
+                    catalysts: ['米国製造義務でIRAの恩恵を最大限享受', 'Series 7パネルで変換効率記録更新', 'Big TechのPPA（電力購入契約）需要'],
+                    risk: '政策変更リスク・中国製品の価格競争・貿易摩擦',
+                    tags: ['中型株', '太陽光', '米国製造']
+                },
+                {
+                    ticker: 'ENPH', name: 'エンフェーズ・エナジー', icon: '🔋', potential: '5-10x', featured: false,
+                    description: '家庭用太陽光インバーター・蓄電池システムの世界リーダー。マイクロインバーターで競合を技術的に凌駕。',
+                    catalysts: ['家庭用蓄電池（IQ Battery）の普及加速', '欧州市場での急成長', 'V3インバーターでさらなる効率向上'],
+                    risk: '金利上昇で住宅太陽光市場が低迷・競合SolarEdge',
+                    tags: ['中型株', '住宅太陽光', '反発待ち']
+                },
+                {
+                    ticker: 'BE', name: 'ブルーム・エナジー', icon: '🔬', potential: '5-10x', featured: false,
+                    description: '固体酸化物型燃料電池でオンサイト発電。データセンター・製造業の24時間電力需要に最適。',
+                    catalysts: ['データセンター向け分散発電需要急増', '水素燃料電池への転換可能性', 'AI・半導体工場への電力供給契約'],
+                    risk: '赤字継続・燃料電池コスト・水素インフラ不足',
+                    tags: ['中型株', '燃料電池', 'データセンター電力']
+                },
+                {
+                    ticker: 'RUN', name: 'サンラン', icon: '🏠', potential: '5-10x', featured: false,
+                    description: '米国最大の住宅向け太陽光リース・PPA事業者。初期費用ゼロで太陽光を提供するビジネスモデル。',
+                    catalysts: ['金利低下で住宅太陽光市場の回復', 'バーチャルパワープラント（VPP）への参入', '住宅蓄電池の普及'],
+                    risk: '金利感応度が高い・競合・資金調達コスト',
+                    tags: ['中型株', '住宅太陽光', '金利依存']
+                }
+            ]
+        },
+        {
+            id: 'fintech',
+            name: 'フィンテック・暗号資産',
+            icon: '💰',
+            tagline: '金融の民主化が加速する',
+            growth: 'デジタル決済市場 2030年に$36T超へ',
+            thesis: '銀行口座を持てない30億人へのアクセス、DeFi（分散型金融）、ステーブルコイン、リアルタイム国際送金。伝統的金融機関が対応できない分野を占領する。',
+            catalysts: [
+                { title: 'ビットコインETF承認', desc: '機関投資家のBTC・ETH参入が加速、暗号資産の「合法化」が進む' },
+                { title: 'ステーブルコイン法制化', desc: '米国でステーブルコイン規制が整備され、主流金融へ統合' },
+                { title: 'AIと金融の融合', desc: 'AIによる信用評価・不正検知・投資助言で伝統金融を破壊' }
+            ],
+            stocks: [
+                {
+                    ticker: 'COIN', name: 'コインベース', icon: '🪙', potential: '5-10x', featured: true,
+                    description: '米国最大の暗号資産取引所。ビットコインETFのカストディアンとしても中心的役割。規制環境の整備で恩恵。',
+                    catalysts: ['ビットコインETFのカストディ収益', '規制の明確化でビジネス拡大', 'Baseチェーン（L2）でDeFiエコシステム構築'],
+                    risk: '暗号資産の価格変動・規制リスク・取引量依存',
+                    tags: ['中型株', '暗号資産取引所', '暗号資産連動']
+                },
+                {
+                    ticker: 'SQ', name: 'ブロック（旧Square）', icon: '🟩', potential: '5-10x', featured: false,
+                    description: '中小企業向け決済（Square）と個人向け金融（Cash App）の二本柱。ビットコイン決済インフラにも注力。',
+                    catalysts: ['Cash AppのBTC決済・投資機能拡大', 'Squareのグローバル展開', 'Afterpay（BNPL）の統合効果'],
+                    risk: '競合PayPal・Stripe・コスト削減必要',
+                    tags: ['中型株', 'フィンテック', 'BTC保有']
+                },
+                {
+                    ticker: 'HOOD', name: 'ロビンフッド', icon: '🏹', potential: '5-10x', featured: false,
+                    description: 'ミレニアル・Z世代向け投資アプリ。暗号資産・株式・オプションを手数料ゼロで提供。Gold会員が急増。',
+                    catalysts: ['暗号資産取引の合法化・拡大', 'Robinhood Goldの有料会員増加', '予測市場・プライベートマーケットへの参入'],
+                    risk: 'PFOF規制・競合・バランスシート',
+                    tags: ['中型株', '投資アプリ', '暗号資産']
+                },
+                {
+                    ticker: 'SOFI', name: 'ソーファイ・テクノロジーズ', icon: '🏦', potential: '5-10x', featured: false,
+                    description: '銀行ライセンスを持つフィンテック。学生ローン・住宅ローン・投資・保険を1つのアプリで提供するスーパーアプリ。',
+                    catalysts: ['銀行ライセンスによる低コスト資金調達', 'Galileoテクノロジー（BaaS）のB2B展開', '黒字転換と成長軌道への乗換え'],
+                    risk: '金利上昇で住宅・個人ローン需要低下・競合銀行',
+                    tags: ['中型株', 'デジタルバンク', '黒字転換期']
+                }
+            ]
+        },
+        {
+            id: 'longevity',
+            name: '長寿・GLP-1・肥満治療',
+            icon: '💊',
+            tagline: '人類の寿命を10年延ばすビジネス',
+            growth: 'GLP-1市場 2030年に$130B超予測',
+            thesis: 'オゼンピック・マンジャロが糖尿病・肥満だけでなく、心臓病・アルツハイマー・がんリスク低下も示唆。長寿科学とGLP-1が交差し、人類史上最大のヘルスケアシフトが始まった。',
+            catalysts: [
+                { title: 'GLP-1市場の爆発', desc: '肥満成人13億人へのアドレサブルマーケット、市場規模は$130B超へ' },
+                { title: '長寿薬の臨床進展', desc: 'ラパマイシン類似体・NMN等、老化を遅らせる薬が臨床試験段階に' },
+                { title: 'mRNAの次世代応用', desc: 'mRNAワクチン技術を長寿・がん治療に応用する次世代パイプライン' }
+            ],
+            stocks: [
+                {
+                    ticker: 'NVO', name: 'ノボ・ノルディスク', icon: '🇩🇰', potential: '3-7x', featured: true,
+                    description: 'オゼンピック・Wegovy（セマグルチド）で世界の肥満治療市場を独占。デンマーク最大企業。',
+                    catalysts: ['Wegovy心臓病リスク低下承認で適用拡大', 'アルツハイマー・腎臓病等への適用拡大試験', '次世代GLP-1（CagriSema等）の開発'],
+                    risk: 'LLY（イーライリリー）との競争・特許期限・供給制約',
+                    tags: ['大型株', 'GLP-1', 'ディフェンシブ']
+                },
+                {
+                    ticker: 'LLY', name: 'イーライ・リリー', icon: '🌟', potential: '3-5x', featured: false,
+                    description: 'マンジャロ（チルゼパチド）でノボと激しく競争。アルツハイマー薬Donanemabも承認取得。二正面作戦で快走。',
+                    catalysts: ['マンジャロの肥満治療で市場シェア拡大', 'Donanemabでアルツハイマー市場に先行', 'オーラルGLP-1（飲み薬）の開発'],
+                    risk: 'バリュエーション非常に高い・供給制約・競合後発品',
+                    tags: ['超大型株', 'GLP-1+AD', 'プレミアム']
+                },
+                {
+                    ticker: 'VKTX', name: 'バイキング・セラピューティクス', icon: '⚔️', potential: '10x+', featured: false,
+                    description: '次世代GLP-1（VK2735）の開発中バイオテック。飲み薬タイプのGLP-1でゲームチェンジャーになる可能性。',
+                    catalysts: ['VK2735経口薬の臨床試験で驚異的減量効果', 'NASHの治療薬（VK2809）も有望', 'Big Pharmaによる買収候補'],
+                    risk: '単製品依存・臨床失敗リスク・規制承認',
+                    tags: ['小型株', 'GLP-1後発', '買収期待']
+                },
+                {
+                    ticker: 'ALNY', name: 'アルナイラム・ファーマ', icon: '🧬', potential: '3-7x', featured: false,
+                    description: 'RNA干渉（RNAi）治療のパイオニア。希少遺伝疾患の根治的治療で収益化成功、次の大型適用拡大へ。',
+                    catalysts: ['心臓病（TTRアミロイドーシス）でInclisinranが承認', '肥満・高血圧等の大型疾患への拡大', '年2回投与で患者の利便性が高い'],
+                    risk: '競合siRNA企業・一般疾患への拡大コスト',
+                    tags: ['大型株', 'RNAi', '黒字成長']
+                }
+            ]
         }
+    ];
 
-        function updateSliderValue(sliderId) {
-            const slider = document.getElementById(sliderId);
-            const valueDisplay = document.getElementById(sliderId + '-value');
-            valueDisplay.textContent = slider.value;
-            userHealthData[sliderId] = parseInt(slider.value);
-        }
+    let currentIndex = 0;
 
-        async function startAnalysis() {
-            document.getElementById('questionnaire').style.display = 'none';
-            document.getElementById('analyzing').style.display = 'block';
+    function getTodayIndex() {
+        const today = new Date();
+        const dayOfYear = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / 86400000);
+        return dayOfYear % industries.length;
+    }
 
-            try {
-                const base64Image = await convertToBase64(currentFile);
-                
-                const response = await fetch('/api/analyze', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        image: base64Image,
-                        healthData: userHealthData
-                    })
-                });
+    function formatDate(date) {
+        const days = ['日', '月', '火', '水', '木', '金', '土'];
+        return `${date.getMonth()+1}月${date.getDate()}日（${days[date.getDay()]}）`;
+    }
 
-                const result = await response.json();
-                
-                setTimeout(() => {
-                    document.getElementById('analyzing').style.display = 'none';
-                    displayResults(result.analysis || getDemoResults());
-                }, 2000);
-                
-            } catch (error) {
-                console.error('Error:', error);
-                setTimeout(() => {
-                    document.getElementById('analyzing').style.display = 'none';
-                    displayResults(getDemoResults());
-                }, 2000);
-            }
-        }
+    function navigate(direction) {
+        currentIndex = (currentIndex + direction + industries.length) % industries.length;
+        renderContent();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 
-        function convertToBase64(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.readAsDataURL(file);
-                reader.onload = () => resolve(reader.result);
-                reader.onerror = error => reject(error);
-            });
-        }
+    function renderDots() {
+        document.getElementById('industryDots').innerHTML =
+            industries.map((_, i) => `<div class="dot ${i === currentIndex ? 'active' : ''}"></div>`).join('');
+        document.getElementById('navCounter').textContent = `${currentIndex + 1} / ${industries.length}`;
+    }
 
-        function getDemoResults() {
-            return {
-                overallGrade: 'B',
-                overallMessage: 'エネルギー産生に改善の余地があります',
-                bloodTests: [
-                    {
-                        name: 'ヘモグロビン',
-                        value: 13.5,
-                        unit: 'g/dL',
-                        reference: '13.7-16.8',
-                        status: 'warning',
-                        explanation: '酸素運搬能力がやや低下しています。'
-                    }
-                ],
-                supplements: [
-                    {
-                        name: 'ヘム鉄',
-                        dosage: '10mg',
-                        timing: '空腹時'
-                    }
-                ]
-            };
-        }
-function displayResults(analysis) {
-    const resultsDiv = document.getElementById('results');
-    resultsDiv.style.display = 'block';
-    
-    let resultsHTML = `
-        <div class="overall-score">
-            <p style="font-size: 14px; opacity: 0.9;">総合評価</p>
-            <div class="score-grade">${analysis.overallGrade || 'B'}</div>
-            <p style="font-size: 14px; margin-top: 10px; line-height: 1.5;">
-                ${analysis.overallMessage || '分析結果を表示'}
-            </p>
-        </div>
-    `;
+    function renderContent() {
+        const ind = industries[currentIndex];
+        const todayIndex = getTodayIndex();
+        const isToday = currentIndex === todayIndex;
 
-    // 重要な所見
-    if (analysis.criticalFindings && analysis.criticalFindings.length > 0) {
-        resultsHTML += `
-            <div style="background: #fff3e0; padding: 15px; border-radius: 8px; margin: 15px 20px;">
-                <h3 style="color: #ff9800; margin-bottom: 10px;">⚠️ 重要な所見</h3>
-                <ul style="color: #666; line-height: 1.6;">
-                    ${analysis.criticalFindings.map(f => `<li>${f}</li>`).join('')}
-                </ul>
+        renderDots();
+
+        document.getElementById('mainContent').innerHTML = `
+            <div class="industry-hero animate-in">
+                <div class="industry-tag">${isToday ? '📅 今日のフォーカス' : '🔍 業界詳細'}</div>
+                <h2 class="industry-title"><span>${ind.icon}</span>${ind.name}</h2>
+                <p class="industry-tagline">${ind.tagline}</p>
+                <div class="growth-badge">📈 ${ind.growth}</div>
+                <div class="thesis-card">
+                    <div class="thesis-title">📌 投資テーゼ</div>
+                    <p class="thesis-text">${ind.thesis}</p>
+                </div>
+            </div>
+
+            <div class="industry-catalysts">
+                <div class="section-title">🚀 主要カタリスト</div>
+                ${ind.catalysts.map((c, i) => `
+                    <div class="catalyst-card">
+                        <div class="catalyst-num">${i+1}</div>
+                        <div class="catalyst-content">
+                            <h4>${c.title}</h4>
+                            <p>${c.desc}</p>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+
+            <div class="stocks-section">
+                <div class="stocks-header">
+                    <div class="section-title">💎 注目銘柄</div>
+                    <div class="stock-count">${ind.stocks.length}銘柄</div>
+                </div>
+                ${ind.stocks.map(s => `
+                    <div class="stock-card ${s.featured ? 'featured' : ''}" onclick="this.classList.toggle('expanded')">
+                        ${s.featured ? '<div class="featured-badge">★ 本命</div>' : ''}
+                        <div class="stock-header">
+                            <div class="stock-left">
+                                <div class="stock-icon">${s.icon}</div>
+                                <div>
+                                    <div class="stock-name">${s.name}</div>
+                                    <div class="stock-ticker">$${s.ticker}</div>
+                                </div>
+                            </div>
+                            <div class="potential-badge">${s.potential}</div>
+                        </div>
+                        <p class="stock-description">${s.description}</p>
+                        <div class="stock-detail">
+                            <div class="detail-label">🚀 成長カタリスト</div>
+                            <div class="catalyst-list">
+                                ${s.catalysts.map(c => `<div class="catalyst-item">${c}</div>`).join('')}
+                            </div>
+                            <div class="detail-label">⚠️ リスク</div>
+                            <div class="risk-box">${s.risk}</div>
+                            <div class="tags">${s.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+                        </div>
+                        <div class="expand-hint">タップして詳細を見る ▾</div>
+                    </div>
+                `).join('')}
             </div>
         `;
     }
 
-    // 血液検査結果
-    if (analysis.bloodTests && analysis.bloodTests.length > 0) {
-        resultsHTML += '<div style="padding: 20px;"><h3 style="margin-bottom: 15px;">📊 検査結果詳細</h3>';
-        
-        analysis.bloodTests.forEach(test => {
-            const statusColor = test.status === 'normal' ? '#4caf50' : 
-                               test.status === 'warning' ? '#ff9800' : '#f44336';
-            
-            resultsHTML += `
-                <div style="background: white; border-left: 4px solid ${statusColor}; padding: 15px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                        <h4 style="color: #333;">${test.name}</h4>
-                        <span style="background: ${statusColor}20; color: ${statusColor}; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">
-                            ${test.value} ${test.unit}
-                        </span>
-                    </div>
-                    <p style="color: #666; font-size: 12px; margin-bottom: 5px;">
-                        基準値: ${test.reference} | 最適値: ${test.optimalRange || test.reference}
-                    </p>
-                    <p style="color: #333; line-height: 1.5; margin-top: 10px;">
-                        ${test.interpretation}
-                    </p>
-                    ${test.bodyImpact ? `
-                        <p style="color: #667eea; font-size: 14px; margin-top: 8px;">
-                            💡 ${test.bodyImpact}
-                        </p>
-                    ` : ''}
-                    ${test.symptomRelation ? `
-                        <p style="color: #ff9800; font-size: 14px; margin-top: 8px;">
-                            🔗 ${test.symptomRelation}
-                        </p>
-                    ` : ''}
-                </div>
-            `;
-        });
-        resultsHTML += '</div>';
-    }
-
-    // 根本原因の分析
-    if (analysis.rootCauses) {
-        resultsHTML += `
-            <div style="background: #f8f9fa; padding: 20px; margin: 15px 20px; border-radius: 8px;">
-                <h3 style="color: #333; margin-bottom: 15px;">🔍 症状の根本原因</h3>
-                ${analysis.rootCauses.fatigue ? `
-                    <div style="margin-bottom: 10px;">
-                        <strong>疲労感について：</strong>
-                        <p style="color: #666; margin-top: 5px;">${analysis.rootCauses.fatigue}</p>
-                    </div>
-                ` : ''}
-                ${analysis.rootCauses.concentration ? `
-                    <div style="margin-bottom: 10px;">
-                        <strong>集中力について：</strong>
-                        <p style="color: #666; margin-top: 5px;">${analysis.rootCauses.concentration}</p>
-                    </div>
-                ` : ''}
-            </div>
-        `;
-    }
-
-    // サプリメント推奨
-    if (analysis.supplements && analysis.supplements.length > 0) {
-        resultsHTML += `
-            <div style="padding: 20px;">
-                <h3 style="margin-bottom: 15px;">💊 推奨サプリメント</h3>
-        `;
-        
-        analysis.supplements.forEach(supp => {
-            const priorityColor = supp.priority === 'HIGH' ? '#f44336' : 
-                                 supp.priority === 'MEDIUM' ? '#ff9800' : '#4caf50';
-            
-            resultsHTML += `
-                <div style="background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <h4 style="color: #333;">${supp.name}</h4>
-                        <span style="background: ${priorityColor}20; color: ${priorityColor}; padding: 4px 12px; border-radius: 12px; font-size: 12px;">
-                            ${supp.priority === 'HIGH' ? '最優先' : supp.priority === 'MEDIUM' ? '推奨' : '検討'}
-                        </span>
-                    </div>
-                    <p style="color: #666; margin-top: 10px;">
-                        <strong>用量:</strong> ${supp.dosage} | 
-                        <strong>タイミング:</strong> ${supp.timing} | 
-                        <strong>期間:</strong> ${supp.duration || '3ヶ月'}
-                    </p>
-                    <p style="color: #667eea; margin-top: 8px; font-size: 14px;">
-                        ${supp.reason}
-                    </p>
-                    ${supp.expectedBenefit ? `
-                        <p style="color: #4caf50; margin-top: 5px; font-size: 14px;">
-                            ✅ ${supp.expectedBenefit}
-                        </p>
-                    ` : ''}
-                </div>
-            `;
-        });
-        resultsHTML += '</div>';
-    }
-
-    // 食事推奨
-    if (analysis.dietRecommendations && analysis.dietRecommendations.length > 0) {
-        resultsHTML += `
-            <div style="background: #e8f5e9; padding: 20px; margin: 15px 20px; border-radius: 8px;">
-                <h3 style="color: #333; margin-bottom: 15px;">🥗 食事改善アドバイス</h3>
-        `;
-        
-        analysis.dietRecommendations.forEach(diet => {
-            resultsHTML += `
-                <div style="margin-bottom: 15px;">
-                    <h4 style="color: #4caf50;">${diet.category}</h4>
-                    <p style="color: #666; margin-top: 5px;">
-                        ${diet.foods ? diet.foods.join('、') : ''} 
-                        ${diet.amount ? `（${diet.amount}）` : ''}
-                        ${diet.frequency ? `- ${diet.frequency}` : ''}
-                    </p>
-                    ${diet.reason ? `<p style="color: #999; font-size: 14px; margin-top: 5px;">${diet.reason}</p>` : ''}
-                </div>
-            `;
-        });
-        resultsHTML += '</div>';
-    }
-
-    resultsHTML += `
-        <div style="padding: 20px;">
-            <button class="action-btn" onclick="location.reload()">新しい分析を開始</button>
-        </div>
-    `;
-
-    resultsDiv.innerHTML = resultsHTML;
-}
-        // 初期化時のステータス確認
-        const isLocal = window.location.hostname === 'localhost';
-        document.getElementById('deploymentStatus').textContent = 
-            isLocal ? '⚡ ローカル環境で実行中' : '✅ Vercel環境で稼働中';
+    // 初期化
+    const today = new Date();
+    document.getElementById('dateBadge').textContent = formatDate(today);
+    const todayIndex = getTodayIndex();
+    document.getElementById('todayIndustryName').textContent = industries[todayIndex].name;
+    currentIndex = todayIndex;
+    renderContent();
     </script>
 </body>
 </html>
